@@ -1,4 +1,4 @@
-# LEONIDAS
+# 06 · Buffer Stack
 Buffer-as-Health Stack
 
 ## Run

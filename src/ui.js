@@ -1,13 +1,12 @@
 import "./style.css";
 import "./game.css";
-import { name } from "./info.js";
+import { id, name as title } from "./info.js";
 import { initRun, legalActions, simulateAction } from "./engine.js";
 import { icon, esc, status } from "./pieces.js";
 import { view, guide, objective, describe, stats, ending } from "./play.js";
 
 const $ = (selector) => document.querySelector(selector);
 const key = "buffer-as-health-stack-save-v1";
-const title = name[0] + name.slice(1).toLowerCase();
 let state,
   moves,
   draft = {},
@@ -37,7 +36,7 @@ const modal = $("dialog");
 const nav = (cmd, glyph, label) =>
   `<button data-cmd="${cmd}" aria-label="${label}">${icon(glyph)}<span>${label}</span></button>`;
 $("header").innerHTML =
-  `<div class="brand"><span class="seal" aria-hidden="true">${icon("shield")}</span><h1>${title}</h1></div><nav>${nav("guide", "book-open", "How to play")}${nav("menu", "menu", "Menu")}</nav>`;
+  `<div class="brand"><span class="index">${String(id).padStart(2, "0")}</span><h1>${title}</h1></div><nav>${nav("guide", "book-open", "How to play")}${nav("menu", "menu", "Menu")}</nav>`;
 $("#close").innerHTML = icon("x");
 function show(label, body) {
   $("#heading").textContent = label;
@@ -85,7 +84,7 @@ function render() {
   if (done) {
     plan = next = report = null;
     game.className = "complete";
-    game.innerHTML = `<section class="final"><div class="scene"><span class="medal">${icon(done === "Victory" ? "trophy" : "flag")}</span></div><h2 tabindex="-1">${done}</h2><p>${ending(state)}</p>
+    game.innerHTML = `<section class="final"><div class="scene"><span class="result-mark">${icon(done === "Victory" ? "check" : "x")}</span></div><h2 tabindex="-1">${done}</h2><p>${ending(state)}</p>
      <button class="primary" data-cmd="new">Play again ${icon("rotate-ccw")}</button>
      <button class="text" data-cmd="review">Review run</button></section>`;
     $("#spoken").textContent = done + " " + ending(state);
