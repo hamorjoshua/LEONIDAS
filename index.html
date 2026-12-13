@@ -1,5 +1,34 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#151a1c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>LEONIDAS · Buffer-as-Health Stack</title><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./apple-touch-icon.png"></head>
-<body><main><header><span>Permutation 06 / 10</span><button id="rules">Rules</button></header><h1 id="name"></h1><h2 id="title"></h2><p id="goal"></p><section id="stats" aria-label="Run counters"></section><section id="board" aria-label="Board"></section><div id="summary"></div><section class="tray"><div class="row"><span class="label" id="phase"></span><button id="inspect" class="link">Inspect state</button></div><div id="fields"></div><div class="row"><span id="forecast" aria-live="polite"></span><button id="diff" class="link">Preview</button></div><footer><button id="reset">Restart</button><button id="commit">Commit</button></footer></section><small id="save"></small></main><aside id="game-update" hidden><button>Load update</button></aside><dialog id="modal"><div class="row"><h2 id="dialog-title"></h2><button id="close">Close</button></div><pre id="details"></pre></dialog><script type="text/plain" id="rule-text">Store kit cards for strike protection or valve effects. Use α for damage, β for upgrades, γ to reorder the top three cards, and δ to restore burned cards. A front strike must be paid, burned through, or delayed once.
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f3e9">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>LEONIDAS · Buffer-as-Health Stack</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+</head>
+
+<body>
+    <div id="app">
+      <header></header>
+      <main>
+        <p id="goal"></p>
+        <section id="stats" aria-label="Run counters"></section>
+        <p id="storage" role="status"></p>
+        <div id="game"></div>
+        <div id="spoken" role="status" aria-live="polite"></div>
+      </main>
+    </div>
+    <aside id="game-update" hidden><button>Load update</button></aside>
+    <dialog aria-labelledby="heading">
+      <div class="modalbar"><h2 id="heading"></h2>
+      <button id="close" data-cmd="close" aria-label="Close"></button></div>
+        <div id="body"></div>
+    </dialog>
+    <script type="text/plain" id="rule-text">Store kit cards for strike protection or valve effects. Use α for damage, β for upgrades, γ to reorder the top three cards, and δ to restore burned cards. A front strike must be paid, burned through, or delayed once.
 
 Permutation 6 — The Buffer-as-Health Stack (Code Name: LEONIDAS)
 Exact Deck Composition & Initial Setup (18 Cards)
@@ -49,4 +78,8 @@ If stack[1] == LOOP , only stack[0] is targetable.
 Overpayment / No-Change Rule: Spent Buffer card yields must sum to ≥ Cost; excess value is lost. UI
 may offer Auto-Select picking minimal sum ≥ Cost (lowest Card ID tie-break).
 Queue Integrity: stack[] is never shuffled after initial setup. Every non-Store action moves the acted-
-on card to the end of stack[] .</script><script type="module" src="./src/ui.js"></script><script type="module" src="./src/pwa.js"></script></body></html>
+on card to the end of stack[] .</script>
+    <script type="module" src="./src/ui.js"></script>
+    <script type="module" src="./src/pwa.js"></script>
+  </body>
+</html>
