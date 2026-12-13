@@ -1,12 +1,12 @@
 {
-  "name": "Buffer-as-Health Stack",
-  "short_name": "LEONIDAS",
+  "name": "06 \u00b7 Buffer Stack",
+  "short_name": "Buffer Stack",
   "description": "Deal 30 damage while keeping at least four kit cards.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#151a1c",
-  "theme_color": "#151a1c",
+  "background_color": "#f6f3e9",
+  "theme_color": "#f6f3e9",
   "icons": [
     {
       "src": "./icon-192.png",

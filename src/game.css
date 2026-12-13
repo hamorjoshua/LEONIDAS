@@ -35,30 +35,23 @@
   letter-spacing: 0.01em;
 }
 .paper .etch {
-  display: grid;
-  place-items: center;
-  position: relative;
-  border: 1px solid currentColor;
-  outline: 1px dashed currentColor;
-  outline-offset: 3px;
-  background:
-    repeating-conic-gradient(
-      from 0deg,
-      transparent 0deg 9deg,
-      color-mix(in srgb, currentColor 24%, transparent) 10deg 12deg,
-      transparent 13deg 18deg
-    ),
-    var(--pale);
-  border-radius: 50%;
-  color: var(--main);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   font-size: clamp(24px, 10cqw, 51px);
-  width: 2em;
   height: 2em;
   margin: 8px 0;
+  color: var(--main);
 }
-.etch .icon {
-  stroke-width: 1.8;
-  fill: var(--pale);
+.symbol {
+  display: inline-block;
+  width: 1.75em;
+  height: 1.75em;
+  vertical-align: middle;
+}
+.paper:disabled .symbol {
+  opacity: 0.55;
+  filter: grayscale(1);
 }
 .paper strong {
   font-size: clamp(18px, 5.8cqw, 30px);
@@ -84,10 +77,7 @@
     inset 0 0 0 5px var(--ink);
   translate: 0 -3px;
 }
-.paper.chosen .etch {
-  background-color: var(--gold);
-  color: var(--ink);
-}
+
 .paper.chosen .cardtop b {
   background: var(--ink);
   color: var(--paper);

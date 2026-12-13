@@ -1,5 +1,5 @@
 import { id } from "./info.js";
-import { kind, points, value } from "./rules.js";
+import { kind as engineKind, points, value } from "./rules.js";
 import {
   caption,
   icon,
@@ -13,6 +13,9 @@ import {
   delta,
   track,
 } from "./pieces.js";
+import { symbol, tagLabel } from "./symbols.js";
+
+const kind = (card) => tagLabel(engineKind(card));
 const hazard = id === 5,
   health = id === 6,
   coupled = id === 7;
@@ -41,7 +44,7 @@ export const guide = [
       ? [
           [
             "Use the buffer",
-            "Spend α to deal double its value. Pay for upgrades with β in the payment. Use γ to reorder three cards or δ to restore a burned kit. If none are burned, δ deals its value in damage.",
+            "Spend type A for double damage. Include B when paying for upgrades. C reorders three cards. D restores a burned kit or deals its value in damage if none are burned.",
           ],
           [
             "Face a strike",
@@ -63,15 +66,8 @@ export const guide = [
     "A low-cost payment is selected for you. Choose a different combination if needed. Spent cards cycle to the back and excess value is lost.",
   ],
 ];
-const valve = { α: "Output", β: "Upgrade", γ: "Reorder", δ: "Restore" };
-const marks = {
-  α: "zap",
-  β: "chevrons-up",
-  γ: "shuffle",
-  δ: "heart-pulse",
-  A: "sun",
-  B: "moon",
-};
+const valve = { A: "Output", B: "Upgrade", C: "Reorder", D: "Restore" };
+
 const attack = (s, c) =>
   [2, 2, 3, 4, 5][Number(c.slice(1)) - 1] +
   Number(s.delayed && s.stack[0] === c);
@@ -130,30 +126,30 @@ function cardInfo(s, c) {
     return [
       "Hazard",
       l ? "Level " + l + (l === 3 ? " · Scar on pass" : "") : "Dormant",
-      "flame",
+      "hazard",
       l ? "danger" : "",
     ];
   if (c[0] === "S")
-    return ["Strike", "Attack " + attack(s, c), "cloud-lightning", "danger"];
+    return ["Strike", "Attack " + attack(s, c), "strike", "danger"];
   if (health)
-    return [kind(c) + " " + valve[kind(c)], "Value " + l, marks[kind(c)], ""];
+    return [kind(c) + " " + valve[kind(c)], "Value " + l, kind(c), ""];
   if (coupled)
     return [
       ["Base", "Refined", "Optimized", "Maxed"][l],
       l === 3 ? "5 points" : `${value(s, c)} yield · +${l ? 1 : 2} threat`,
-      "feather",
+      "yield",
       "",
     ];
   return [
     "Engine " + kind(c),
     l === 3 ? "Maxed" : value(s, c) + " yield",
-    marks[kind(c)],
+    kind(c),
     "",
   ];
 }
 const cost = (s, c) => {
   const l = s.level[c];
-  if (health) return l + 1 + " incl. β";
+  if (health) return l + 1 + " incl. B";
   if (coupled) return l + 2 + " yield";
   if (c[0] === "H") return ["Dormant", "1 any", "1 A + 1 B", "3 any"][l];
   return ["2 any", "2 A + 1 B", "2 A + 2 B"][l];
@@ -204,7 +200,7 @@ export function view(s, m, d) {
                 : "Required"
               : "Slot " + (i + 1);
         return pick(
-          `<span class="cardtop">${top} <b>${item}</b></span><span class="etch">${icon(glyph)}</span><strong>${title}</strong><small>${detail}</small>${item !== "LOOP" && item[0] !== "S" ? track(s.level[item], 3) : ""}`,
+          `<span class="cardtop">${top} <b>${item}</b></span><span class="etch">${glyph === "repeat" ? icon(glyph) : symbol(glyph)}</span><strong>${title}</strong><small>${detail}</small>${item !== "LOOP" && item[0] !== "S" ? track(s.level[item], 3) : ""}`,
           can ? { card: item } : null,
           item === c,
           "paper " + cls,
@@ -260,7 +256,7 @@ export function view(s, m, d) {
         ? "Suppress to lower the level. Passing an active hazard increases the danger."
         : "Store A and B to pay for upgrades and suppress hazards."
       : health
-        ? "Store for defense. Tap α, γ or δ in the buffer to use it. Spend β on upgrades."
+        ? "Store for defense. Tap A, C or D in the buffer. Use B for upgrades."
         : "Upgrade for points. At 12 threat, lose a slot.";
   const choices = [...modes];
   if (
