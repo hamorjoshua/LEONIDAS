@@ -1,6 +1,6 @@
 # In Good Order
 
-The second iteration of a deterministic campaign model for LEONIDAS. The playable campaign and the command-line study share this model. The original Buffer Stack is available separately in the campaign menu. It preserves the rotating queue, the four places in the rear guard, spending formations for special actions, scattering, rallying and the possibility of retreating past a pending attack. It groups several small card decisions into one order per engagement.
+The playable campaign and the command-line study share the second iteration of the deterministic campaign model for In Good Order. The original Buffer Stack is available separately in the campaign menu. The campaign preserves the rotating queue, the four places in the rear guard, spending formations for special actions, scattering, rallying and the possibility of retreating past a pending attack. It groups several small card decisions into one order per engagement.
 
 [Campaign results](REPORT.md) · [Summary](results/summary.json) · [Paired records](results/campaigns.csv.gz)
 

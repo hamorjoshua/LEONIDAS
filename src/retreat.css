@@ -43,7 +43,7 @@ h4{font-size:1rem}
 .wrap{width:min(1060px,100% - 28px);margin-inline:auto}
 #mast,.modalbar{background:var(--grain),var(--bar);background-blend-mode:soft-light,normal;color:var(--gold);text-shadow:0 2px 2px #000;border-bottom:1px solid #ae6530;box-shadow:inset 0 -1px #ffe098,inset 0 -3px #3a1904}
 .mast-inner{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:61px}
-.mast-inner h1{font:700 35px/1 var(--display);color:#ffebc7;letter-spacing:.26em;padding-left:.26em}
+.mast-inner h1{font:700 35px/1 var(--display);color:#ffebc7;text-transform:uppercase;letter-spacing:.16em;padding-left:.16em;white-space:nowrap}
 .mast-inner button,.modalbar button{color:#ffcf59;min-width:48px;height:100%;justify-self:start;filter:drop-shadow(1px 1px 1px #000)}
 .mast-inner button:last-child{justify-self:end}
 .mast-inner .ic{height:32px;width:36px;stroke-width:1.25}

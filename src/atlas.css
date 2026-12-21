@@ -60,10 +60,10 @@
  #board-scroll{background:var(--vellum)}
  .wrap{width:min(100%,520px)}
  .mast-inner{height:clamp(42px,11.8vw,54px)}
- .mast-inner h1{font-size:clamp(21px,6.6vw,32px)}
+ .mast-inner h1{font-size:min(6.1vw,31px);letter-spacing:.12em;padding-left:.12em}
  .mast-inner .ic{height:26px;width:31px}
  .mast-inner .crest{width:38px;height:38px}
- .mast-inner button{width:56px}
+ .mast-inner button{width:min(16vw,56px)}
  .metrics .wrap{grid-template-columns:1.02fr 1.09fr 1.24fr .87fr .92fr;padding:4px 0}
  .metrics button{flex-direction:column;min-height:40px;gap:1px;font-size:clamp(13px,3.55vw,17px)}
  .metrics b,.metrics small{font-size:clamp(21px,5.85vw,28px)}

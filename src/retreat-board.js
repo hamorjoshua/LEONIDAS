@@ -8,7 +8,7 @@ import {arms,foes,roadNames,jobs,projects,weather,ordinal,nameOf,hasKit,queue,
 export const button=(doThis,title,glyph,cls='')=>`<button class="${cls}" data-do="${doThis}">${glyph?ico(glyph):''}<span>${title}</span></button>`;
 export const mast=`${finishes}<div class="wrap mast-inner">
   <button data-do="campaign" title="Campaigns" aria-label="Campaigns">${crest}</button>
-  <h1>LEONIDAS</h1>
+  <h1>In Good Order</h1>
   <button data-do="guide" title="Field guide" aria-label="Field guide">${ico('book-open')}</button>
 </div>`;
 function hero(s) {

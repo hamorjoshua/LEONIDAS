@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { id, name } from "../src/info.js";
 import { initRun, legalActions } from "../src/engine.js";
 import { view, guide } from "../src/play.js";
+import { mast } from "../src/retreat-board.js";
 
 const read = (path) =>
   readFileSync(new URL("../" + path, import.meta.url), "utf8");
@@ -11,9 +12,13 @@ test("campaign and installed names agree, and the classic game keeps its origina
   const title = `${String(id).padStart(2, "0")} · ${name}`;
   const html = read("classic.html");
   const manifest = JSON.parse(read("public/manifest.webmanifest"));
-  assert.equal(manifest.name, "LEONIDAS · In Good Order");
-  assert.ok(read("index.html").includes(`<title>${manifest.name}</title>`));
-  assert.equal(manifest.short_name, "LEONIDAS");
+  const campaign = read("index.html");
+  assert.equal(manifest.name, "In Good Order");
+  assert.equal(manifest.short_name, manifest.name);
+  assert.ok(campaign.includes(`<title>${manifest.name}</title>`));
+  assert.ok(campaign.includes(`name="apple-mobile-web-app-title" content="${manifest.name}"`));
+  assert.ok(mast.includes(`<h1>${manifest.name}</h1>`));
+  assert.ok(html.includes(`Return to ${manifest.name}</a>`));
   assert.ok(html.includes(`<title>${title}</title>`));
   assert.ok(html.split('id="rule-text">')[1].includes(title));
   const s = initRun();

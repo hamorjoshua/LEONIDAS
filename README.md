@@ -1,4 +1,4 @@
-# LEONIDAS · In Good Order
+# In Good Order
 
 A fighting retreat for one player. Lead twelve regiments over three roads, cross the river with at least seven and destroy the bridge. Time spent on an early engineering project can change who gets home on the last wave.
 
