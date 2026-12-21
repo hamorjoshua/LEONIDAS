@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f3e9">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>06 · Buffer Stack</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+</head>
+
+<body>
+    <div id="app">
+      <a href="./" style="display:inline-block;color:inherit;padding:10px 0">Return to LEONIDAS</a><header></header>
+      <main>
+        <p id="goal"></p>
+        <section id="stats" aria-label="Run counters"></section>
+        <p id="storage" role="status"></p>
+        <div id="game"></div>
+        <div id="spoken" role="status" aria-live="polite"></div>
+      </main>
+    </div>
+    <aside id="game-update" hidden><button>Load update</button></aside>
+    <dialog aria-labelledby="heading">
+      <div class="modalbar"><h2 id="heading"></h2>
+      <button id="close" data-cmd="close" aria-label="Close"></button></div>
+        <div id="body"></div>
+    </dialog>
+    <script type="text/plain" id="rule-text">Store kit cards for strike protection or valve effects. Use A for damage, B for upgrades, C to reorder the top three cards, and D to restore burned cards. A front strike must be paid, burned through, or delayed once.
+
+06 · Buffer Stack
+Exact Deck Composition & Initial Setup (18 Cards)
+Initial Stack Order (0–17): [K01, K04, K07, S01, K10, K02, K05, S02, K08, K11, K03, S03,
+K06, K09, S04, K12, S05, LOOP]        .
+Roster: K01–K03 (Type-A), K04–K06 (Type-B), K07–K09 (Type-C), K10–K12 (Type-D), all start at
+State 1 (Value = State in {1,2,3} ). S01–S05 (Strikes: Attacks 2,2,3,4,5 ; delayed = false ).
+LOOP (informational).
+Global State: targetHP = 30 ; buffer = [] (cap 4); burnPile = [] ; loop = 1 .
+Complete 4-Type Valve Table (Value V ∈ {1, 2, 3})
+Kit Type          Activation Trigger                 Deterministic Effect            Destination
+Type-A            Spend 1 Type-A from Buffer         targetHP -= (2 * V)             End of
+(Output)                                                                             stack[]
+
+Type-B            Spend 1+ Buffer cards (≥ 1         Target Kit Card in Window       Spent & target
+(Upgrade)         Type-B) with sum ≥                 upgrades state += 1 (max        to end of
+target.state + 1                   3)                              stack[]
+
+Type-C            Spend 1 Type-C from Buffer         Reorder stack[0..2] freely      End of
+(Reorder)                                                                            stack[]
+
+Type-D            Spend 1 Type-D from Buffer         Return 1 burnPile[] card to     End of
+(Restore)                                            end of stack[] at State 1 (if   stack[]
+empty: targetHP -= V )
+Deterministic Micro-Turn Algorithm
+1. Loop Check: Auto-trigger LOOP if at stack[0] .
+2. Mandatory Strike at stack[0] : Compute dmg = S.attack + (S.delayed ? 1 : 0) . Choose
+RESOLVE_STRIKE (flush Buffer cards with summed Value ≥ dmg ; if short, flush all Buffer and
+permanently move Kit Cards from stack[1..] into burnPile[] —skipping LOOP and Strikes to
+bottom—until burned Values cover deficit; reset S.delayed = false ; move S to bottom) OR
+DELAY_STRIKE (legal iff S.delayed == false and stack[1] is a Kit Card: set S.delayed = true
+and act on stack[1] ).
+3. Normal Action (when stack[0] is not a Strike): Choose STORE (Kit Card from Window to Buffer),
+ACTIVATE_VALVE (Type-A/C/D do not advance Window; Type-B moves upgraded Window card to
+bottom), or PASS (non-Strike, non-LOOP to bottom).
+4. Win/Loss Check: targetHP ≤ 0 → VICTORY. Total Kit Cards in stack[] + buffer[] < 4 OR
+uncovered Burn Deficit → DEFEAT.
+
+Shared Cyclic-Stack Engine Rules (Applies to P5, P6, and P7)
+Two-Array Model: Maintain stack[] (ordered queue; index 0 = Slot 1, index 1 = Slot 2) and buffer[]
+(max length = activeBufferCap , default 4). Store removes the card from stack[] and appends it to
+buffer[] . Spend/Flush/Wipe removes the card from buffer[] and appends it upright to the end of
+stack[]   .
+Loop Card Auto-Trigger: LOOP is never selectable. Whenever stack[0] == LOOP , immediately run:
+loop += 1   ; if loop > maxLoops evaluate end-of-run Win/Loss; else move LOOP to end of stack[] .
+If stack[1] == LOOP , only stack[0] is targetable.
+Overpayment / No-Change Rule: Spent Buffer card yields must sum to ≥ Cost; excess value is lost. UI
+may offer Auto-Select picking minimal sum ≥ Cost (lowest Card ID tie-break).
+Queue Integrity: stack[] is never shuffled after initial setup. Every non-Store action moves the acted-
+on card to the end of stack[] .</script>
+    <script type="module" src="./src/ui.js"></script>
+    <script type="module" src="./src/pwa.js"></script>
+  </body>
+</html>

@@ -12,6 +12,10 @@ const publicFiles = readdirSync(publicDir, {recursive:true, withFileTypes:true})
 
 export default defineConfig({
   base: './',
+  build: { rollupOptions: { input: {
+    campaign: fileURLToPath(new URL('./index.html',import.meta.url)),
+    classic: fileURLToPath(new URL('./classic.html',import.meta.url)),
+  } } },
   plugins: [{
     name: 'offline-game',
     apply: 'build',
@@ -46,6 +50,7 @@ const prefix = \`buffer-as-health-stack:\${scope}:\`;
 const cacheName = prefix + '${version}';
 const urls = ${precache}.map((path) => new URL(path, scope).href);
 const index = new URL('index.html', scope).href;
+const classic = new URL('classic.html', scope).href;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(cacheName).then((cache) =>
@@ -75,7 +80,7 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     event.respondWith(
-      caches.open(cacheName).then(async (cache) => await cache.match(index) || fetch(request))
+      caches.open(cacheName).then(async (cache) => await cache.match(new URL(request.url).pathname === new URL(classic).pathname ? classic : index) || fetch(request))
     );
   } else if (!urls.includes(request.url) && request.url.startsWith(new URL('assets/', scope).href)) {
     event.respondWith((async () => {

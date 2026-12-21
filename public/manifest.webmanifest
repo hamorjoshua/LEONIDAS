@@ -1,12 +1,12 @@
 {
-  "name": "06 \u00b7 Buffer Stack",
-  "short_name": "Buffer Stack",
-  "description": "Deal 30 damage while keeping at least four kit cards.",
+  "name": "LEONIDAS · In Good Order",
+  "short_name": "LEONIDAS",
+  "description": "Lead twelve regiments through a fighting retreat. Save seven and deny the crossing.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f6f3e9",
-  "theme_color": "#f6f3e9",
+  "background_color": "#f6f1e5",
+  "theme_color": "#2e233f",
   "icons": [
     {
       "src": "./icon-192.png",
