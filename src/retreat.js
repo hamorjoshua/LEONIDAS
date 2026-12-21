@@ -1,4 +1,5 @@
 import './retreat.css';
+import {guardEdges} from './scroll-guard.js';
 import {won,legalOrders,step} from '../sim/campaign.js';
 import {adaptive,choose} from '../sim/players.js';
 import {draft,restore,commit,record,randomSeed,validSeed,nameOf,jobs,endTitle} from './retreat-model.js';
@@ -7,7 +8,8 @@ import {ico} from './insignia.js';
 import {army,dossier,pursuit,overview,prediction,recommendation,journal,campaigns,guide} from './retreat-panels.js';
 
 const $=q=>document.querySelector(q);
-const main=$('#game'), modal=$('#sheet');
+const main=$('#game'), modal=$('#sheet'), scroller=$('#board-scroll');
+guardEdges(document);
 $('#mast').innerHTML=mast;
 $('#close').innerHTML=ico('x');
 const key='leonidas.in-good-order.v2';
@@ -67,7 +69,7 @@ function select(a) {
   close();
   render(a);
   const end=main.querySelector('.commit');
-  if (end && end.getBoundingClientRect().bottom>innerHeight-8) {
+  if (end && end.getBoundingClientRect().bottom>scroller.getBoundingClientRect().bottom-8) {
     end.scrollIntoView({block:'end',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
   }
 }
@@ -78,7 +80,7 @@ function start(seed) {
   proposal=null;
   save();
   render(null,'Campaign '+seed+' begins.');
-  window.scrollTo(0,0);
+  scroller.scrollTop=0;
 }
 function requestStart(seed) {
   pending=seed;
@@ -97,7 +99,7 @@ function issue() {
   render(null,report);
   if (matchMedia('(max-width:930px)').matches && !game.s.result && game.s.leg===entry.leg) {
     main.querySelector('.metrics').scrollIntoView({block:'start'});
-  } else window.scrollTo(0,0);
+  } else scroller.scrollTop=0;
   main.classList.remove('issued');
   requestAnimationFrame(()=>main.classList.add('issued'));
 }

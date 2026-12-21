@@ -4,12 +4,20 @@
  --ink:#30243e;--plum:#362945;--panel:#fffdf6;--paper:#f6f1e5;--dim:#695f68;--gold:#f2ca75;--bronze:#996626;
  --line:#cec2b1;--faint:#e2dacc;--green:#266350;--red:#963e32;--violet:#5c427a;--lavender:#ede7f3;
  --serif:Fraunces,Georgia,serif;--shade:0 2px 4px #412f3411,0 6px 18px #412f3407;
- font:16px/1.4 DM,Arial,sans-serif;color:var(--ink);background:var(--paper);
+ --chrome:#2e233f;--safe-top:env(safe-area-inset-top,0px);--buffer:0px;
+ --clearance:calc(var(--safe-top) + var(--buffer));
+ font:16px/1.4 DM,Arial,sans-serif;color:var(--ink);background:var(--chrome);
  font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%;font-synthesis:none;
 }
 *{box-sizing:border-box}
 body,h1,h2,h3,h4,p{margin:0}
-body{min-height:max(var(--screen-h,0px),100svh);overscroll-behavior:none;padding-bottom:env(safe-area-inset-bottom);
+/* Keep a solid strip under the translucent status bar, even mid-turn. */
+@media (pointer:coarse),(max-width:670px){:root{--buffer:12px}}
+html,body{overflow:hidden;overscroll-behavior:none}
+body{position:fixed;inset:0;min-height:var(--screen-h,0px);background:var(--chrome);
+ display:flex;flex-direction:column;padding-top:var(--clearance)}
+#board-scroll{flex:1;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:none;
+ padding-bottom:env(safe-area-inset-bottom);
  background:radial-gradient(ellipse at top,#fffdf7 0%,transparent 68%),linear-gradient(90deg,#b0966e09,transparent 15% 85%,#b0966e09),var(--paper)}
 button,input{font:inherit;color:inherit}
 button,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -32,7 +40,7 @@ small,.muted{font-size:.84rem;color:var(--dim);font-weight:530}
 .warn{color:#85531f}
 .wrap{width:min(1136px,100% - 64px);margin-inline:auto}
 .flex,.section-title,.modalbar,.linehead,.kv,.actions,.hero .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px}
-#mast{position:relative;z-index:1;background:#2e233f;color:#fff5df;box-shadow:0 1px 0 #eecd93;padding-top:env(safe-area-inset-top)}
+#mast{position:relative;z-index:1;background:var(--chrome);color:#fff5df;box-shadow:0 1px 0 #eecd93}
 #mast .wrap{height:66px}
 .brand,nav,.route-ind,.path,.terrain,.metrics .wrap,.role,.rank,.seal,.ops button,.pickwave,.pickwave>div,.picker>div,.outcome,.pre-top,.guide-unit,.tally,.dossier{display:flex;align-items:center}
 .brand{gap:12px}
@@ -183,14 +191,14 @@ nav .ic{color:#f5d59a;width:20px;height:20px}
 .issued .face .portrait{animation:join .25s ease-out}
 @keyframes join{from{opacity:.6;bottom:-12%}to{opacity:1;bottom:-5%}}
 /* The journal, staff and field guide share one native modal. */
-body:has(dialog[open]){overflow:hidden}
-dialog{position:fixed;inset:0;margin:auto;padding:0;max-width:min(520px,100vw - 28px);width:100%;max-height:calc(94dvh - env(safe-area-inset-bottom) - env(safe-area-inset-top));background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 24px 90px #1d0c2542;color:var(--ink);overflow:hidden}
+body:has(dialog[open]) #board-scroll{overflow:hidden}
+dialog{position:fixed;inset:var(--clearance) 0 env(safe-area-inset-bottom);margin:auto;padding:0;max-width:min(520px,100vw - 28px);width:100%;max-height:calc(94dvh - env(safe-area-inset-bottom) - var(--clearance));background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 24px 90px #1d0c2542;color:var(--ink);overflow:hidden}
 dialog[open]{display:flex;flex-direction:column}
 dialog::backdrop{background:#23182d98;backdrop-filter:blur(3px)}
 .modalbar{border-bottom:1px solid var(--line);padding:9px 12px 9px 22px;flex:none;background:#f6f0e3}
 .modalbar h2{font-size:1.45rem}
 #close{height:44px;width:44px;flex:none}
-#content{overflow-y:auto;overscroll-behavior:contain;padding:20px 22px 26px;line-height:1.5}
+#content{overflow-y:auto;overscroll-behavior:none;padding:20px 22px 26px;line-height:1.5}
 #content p+p,#content article p,#content article+*,#content>button,#content .actions{margin-top:12px}
 #content article{padding:16px 0 0;border-top:1px solid var(--faint);margin:16px 0}
 #content article:first-child{border-top:0;padding-top:0;margin-top:0}
@@ -264,7 +272,6 @@ input{min-width:0;border-radius:8px;border:1px solid var(--line);padding:9px 12p
  .wrap{width:min(680px,100% - 36px)}
  .last{order:-1;padding:5px 0;border-top:none;min-height:34px}
  .last span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
- .metrics{scroll-margin-top:env(safe-area-inset-top)}
  .battle{grid-template-columns:1fr;padding-top:18px;gap:16px}
  .hero .wrap{height:149px}.metrics .wrap{height:55px}.hero h2{font-size:2.4rem}
  nav{gap:14px}nav button{font-size:.855rem}
@@ -308,7 +315,7 @@ input{min-width:0;border-radius:8px;border:1px solid var(--line);padding:9px 12p
  .rank .symbol{position:absolute;top:23px;left:3px;width:14px;height:14px;filter:drop-shadow(0 0 1px #fff)}.role{font-size:.71rem;padding:3px 1px}
  .empty{min-height:92px}
  .linehead{margin:14px 0 5px}.linehead h4,.linehead small{font-size:.75rem}.linehead h4{letter-spacing:.06em}
- .column{gap:5px;grid-template-columns:repeat(var(--columns),minmax(29px,1fr));overflow-x:auto;padding:1px 1px 4px;scrollbar-width:thin}
+ .column{gap:5px;grid-template-columns:repeat(var(--columns),minmax(29px,1fr));overflow-x:auto;overscroll-behavior-x:none;padding:1px 1px 4px;scrollbar-width:thin}
  .piece{height:42px;border-radius:5px}.piece .symbol{width:21px;height:21px}
  .piece span,.piece b{font-size:.7rem}.piece span{top:2px;left:3px}.piece b{right:3px;bottom:1px}
  .resources{margin:3px 0 0;min-height:31px;font-size:.765rem;gap:6px 14px}.resources span{gap:4px}
