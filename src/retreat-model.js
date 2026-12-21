@@ -21,10 +21,9 @@ export function randomSeed(current) {
 
 export const arms={grenadiers:'Grenadiers',pioneers:'Pioneers',horse:'Cavalry',line:'Infantry'};
 export const foes={infantry:'Infantry',cavalry:'Cavalry',flank:'Flankers',screen:'Skirmishers',battery:'Artillery'};
-export const marks={grenadiers:'A',pioneers:'B',horse:'C',line:'D'};
 export const roadNames={ridge:'Ridge',plain:'Plain',village:'Village',orchard:'Orchard',causeway:'Causeway',ford:'Ford',bridge:'Bridge'};
-export const jobs={stand:'Stand firm',delay:'Delay',yield:'Give ground',march:'March',reserve:'Reserve',volley:'Volley',
-  counter:'Counter',sortie:'Sortie',equip:'Equip',works:'Fieldworks',burn:'Demolish',pontoon:'Pontoon',
+export const jobs={stand:'Hold',delay:'Delay',yield:'Give ground',march:'March',reserve:'Reserve',volley:'Volley',
+  counter:'Counter',sortie:'Sortie',equip:'Equip',works:'Dig in',burn:'Demolish',pontoon:'Pontoon',
   scout:'Scout',raid:'Raid',rally:'Rally',cross:'Cross',keep:'Hold back',light:'Light fuse',last:'Last wave'};
 export const projects=['burn','works','equip','pontoon'];
 export const weather={dry:'Clear',fog:'Fog',rain:'Rain'};

@@ -4,17 +4,17 @@ A fighting retreat for one player. Lead twelve regiments over three roads, cross
 
 ## Play
 
-In campaign 638, start on the ridge and retreat **down the map**. Red forces approach from the top. Numbered blue regiments protect the column and its wagon. Each gold dot under a regiment represents one point of strength. The bridge at the bottom is your destination.
+In campaign 638, start on the ridge and retreat **down the map**. Red forces approach from the top. Blue regiments protect the wagon. Each rear-facing figure represents one point of guard strength. Tap the figure to identify its regiment. The plaque beside the wagon counts regiments in the column. The bridge at the bottom is your destination.
 
-Tap a road or its sign to plan a route. The direct road delivers guns. A detour can bring a scattered regiment back. Try a few orders and watch the rear guard, enemy strength and gold movement arrow change. Open **Forecast** for exact consequences. On phones, **All orders** opens the full list alongside the rear guard.
+Tap a road or its sign to plan a route. The direct road delivers guns. A detour can bring a scattered regiment back. Try a few orders and watch the rear guard, enemy strength and gold movement arrow change. Tap the outcome beside **Issue order** for the full forecast. On phones, **All orders** opens the full list alongside the rear guard.
 
-Only **Issue order** spends a turn. Your choice of road then holds until the next junction, where the map zooms in on the next pair of roads. At the river, green counters show who will cross on the bridge or ferry. Regiments on the far bank are already safe.
+Only **Issue order** spends a turn. Your choice of road then holds until the next junction, where the map zooms in on the next pair of roads. At the river, the figures at the head of the bridge and aboard the ferry show who will cross. Regiments on the far bank are already safe.
 
-- **Campaign** opens the itinerary, seed picker, verified random campaigns, replay and recent results. The turn counter opens the itinerary directly.
-- **Army roll** lists all twelve regiments and their assignments. The shape on each card matches its place in the marching column.
+- The **laurel** opens the itinerary, seed picker, verified random campaigns, replay and recent results. The turn counter opens the itinerary directly.
+- **Army roll** lists all twelve regiments and their assignments. Each arm uses the same painted miniature on the map and in the roll.
 - **Advice** consults five doctrines up to six road engagements ahead. At the river the captain compares three decisions and the forced last crossing. You can inspect the proposal without committing it.
 - **Journal** records the route, order, losses, recoveries and rescues by turn. The seed and legal order history are saved locally after each committed order. The ten most recent completed results remain on that browser.
-- **Field guide** explains combat, equipment and the fuse. Leave at least two orders to finish the crossing.
+- The **open book** explains combat, equipment and the fuse. Leave at least two orders to finish the crossing.
 
 The original [Buffer Stack game](classic.html) remains available from the campaign menu with its original save key.
 
