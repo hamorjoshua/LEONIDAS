@@ -1,0 +1,168 @@
+import './retreat.css';
+import {guardEdges} from './scroll-guard.js';
+import {won,legalOrders,step} from '../sim/campaign.js';
+import {adaptive,choose} from '../sim/players.js';
+import {draft,restore,commit,record,randomSeed,validSeed,nameOf,jobs,endTitle} from './retreat-model.js';
+import {mast,board,button} from './retreat-board.js';
+import {ico} from './insignia.js';
+import {army,dossier,pursuit,overview,prediction,recommendation,journal,campaigns,guide} from './retreat-panels.js';
+
+const $=q=>document.querySelector(q);
+const main=$('#game'), modal=$('#sheet'), scroller=$('#board-scroll');
+guardEdges(document);
+$('#mast').innerHTML=mast;
+$('#close').innerHTML=ico('x');
+const key='leonidas.in-good-order.v2';
+let game,history=[],p,proposal,pending,focusBefore;
+function notice(message) {
+  $('#notice').hidden=false;
+  $('#notice').textContent=message;
+}
+try {
+  const value=localStorage.getItem(key);
+  if (value) {
+    const data=JSON.parse(value);
+    game=restore(data.seed,data.moves);
+    if (Array.isArray(data.history)) history=data.history.filter(x=>x&&validSeed(x.seed)&&
+      Number.isInteger(x.saved)&&x.saved>=0&&x.saved<=12&&typeof x.win==='boolean'&&
+      Number.isInteger(x.turn)&&x.turn>0&&x.turn<=22).slice(0,10);
+  }
+} catch {
+  // Leave incompatible records untouched until the next intentional action.
+  notice('Cannot resume the last save. A fresh campaign is open.');
+}
+game??=restore();
+function save() {
+  try {
+    localStorage.setItem(key,JSON.stringify({...record(game),history}));
+    $('#notice').hidden=true;
+  } catch {notice('Device storage is unavailable. Keep this page open to continue.');}
+}
+function show(title,html) {
+  if (!modal.open) focusBefore=document.activeElement;
+  $('#heading').textContent=title;
+  $('#content').innerHTML=html;
+  if (!modal.open) modal.showModal();
+  $('#content').scrollTop=0;
+  $('#close').focus({preventScroll:true});
+}
+function close() {
+  if (modal.open) modal.close();
+  if (focusBefore?.isConnected) focusBefore.focus({preventScroll:true});
+  focusBefore=null;
+}
+function render(requested,announce='') {
+  const old=document.activeElement;
+  const keyboard=old?.matches('button:focus-visible');
+  const scroll=main.querySelector('.column')?.scrollLeft??0;
+  p=draft(game.s,requested);
+  main.innerHTML=board(game,p);
+  if (requested && main.querySelector('.column')) main.querySelector('.column').scrollLeft=scroll;
+  if (keyboard && old.dataset.do) {
+    const target=Array.from(main.querySelectorAll('button')).find(b=>b.dataset.do===old.dataset.do &&
+      b.dataset.op===old.dataset.op && b.dataset.n===old.dataset.n);
+    target?.focus({preventScroll:true});
+  }
+  $('#spoken').textContent=announce||(p?jobs[p.a.op]+'. '+p.description+' '+p.outcome+'. '+p.advance:endTitle(game.s));
+}
+function select(a) {
+  close();
+  render(a);
+  const end=main.querySelector('.commit');
+  if (end && end.getBoundingClientRect().bottom>scroller.getBoundingClientRect().bottom-8) {
+    end.scrollIntoView({block:'end',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  }
+}
+function start(seed) {
+  if (!validSeed(seed)) return;
+  close();
+  game=restore(seed);
+  proposal=null;
+  save();
+  render(null,'Campaign '+seed+' begins.');
+  scroller.scrollTop=0;
+}
+function requestStart(seed) {
+  pending=seed;
+  if (!game.moves.length || game.s.result) return start(seed);
+  show('Replace this campaign?',`<p>Starting campaign ${seed} will replace your current position on turn ${game.s.turn+1}. You can replay campaign ${game.s.map.seed} from the beginning.</p><div class="actions">${button('close','Keep playing',null,'outline')}${button('confirmStart','Start campaign','flag','commit')}</div>`);
+}
+function issue() {
+  const entry=commit(game,p.a);
+  if (game.s.result) {
+    history.unshift({seed:game.s.map.seed,saved:game.s.safe.length,win:won(game.s),turn:game.s.turn});
+    history=history.slice(0,10);
+  }
+  const report='Turn '+entry.turn+'. '+jobs[entry.order.op]+'. '+entry.outcome+'. '+entry.advance+'. '+entry.events.join('. ');
+  save();
+  close();
+  render(null,report);
+  if (matchMedia('(max-width:930px)').matches && !game.s.result && game.s.leg===entry.leg) {
+    main.querySelector('.metrics').scrollIntoView({block:'start'});
+  } else scroller.scrollTop=0;
+  main.classList.remove('issued');
+  requestAnimationFrame(()=>main.classList.add('issued'));
+}
+function confirmOrder() {
+  const {a,s,next,outcome,events,advance}=p;
+  const final=a.op==='light'&&!next.result;
+  const forced=final?step(next,legalOrders(next)[0]):null;
+  const message=final?`Once the fuse is lit, the last wave must follow. ${forced.safe.length} of 12 will reach safety. ${won(forced)?'The bridge will be destroyed.':'This will end in defeat.'}`:
+    next.result?'This ends the campaign in defeat. '+next.safe.length+' of twelve reach safety.':
+    'The lost regiments cannot rejoin the army.';
+  show(final?'Light the fuse?':next.result?'Accept defeat?':'Abandon troops?',
+    `<p>${message}</p><p><b>${outcome} · ${advance}</b></p>${events.map(t=>'<p>'+t+'</p>').join('')}
+    <div class="actions">${button('close','Reconsider',null,'outline')}${button('confirmOrder',final?'Light fuse':'Issue anyway','flag','commit')}</div>`);
+}
+
+document.addEventListener('click',e=>{
+  const el=e.target.closest('button[data-do]');
+  if (!el) return;
+  const {do:action,op}=el.dataset;
+  const n=Number(el.dataset.n), s=game.s;
+  switch(action) {
+    case 'close': return close();
+    case 'route': return render({...p.a,route:n});
+    case 'operation': return select(p.legal.find(x=>x.op===op && x.target===p.a.target && x.unit===p.a.unit)??
+      (s.leg===3?p.legal.find(x=>x.op===op && x.target===p.a.target):null)??p.legal.find(x=>x.op===op));
+    case 'select': return select(p.legal[n]);
+    case 'issue':
+      if (p.a.op==='light'||(p.next.result&&!won(p.next)&&p.a.op!=='last')||(!p.next.result&&p.losses.length)) return confirmOrder();
+      return issue();
+    case 'confirmOrder': return issue();
+    case 'army': return show('Army roll',army(s,p));
+    case 'unit': return show(nameOf(s,n),dossier(s,p,n));
+    case 'guide': return show('Field guide',guide);
+    case 'pursuit': return show('The pursuit',pursuit(s,p));
+    case 'forecast': return show('Order forecast',prediction(p));
+    case 'overview': return show('Itinerary',overview(game,p));
+    case 'advice': {
+      const rec=choose(s,adaptive,-1,undefined,6);
+      proposal=rec.order;
+      return show('Staff advice',recommendation(s,draft(s,proposal),rec.plan));
+    }
+    case 'adopt': return select(proposal);
+    case 'journal': return show('Campaign journal',journal(game));
+    case 'campaign': return show('Campaigns',campaigns(game,history));
+    case 'scenario': return requestStart(n);
+    case 'restart': return requestStart(s.map.seed);
+    case 'new': return requestStart(randomSeed(s.map.seed));
+    case 'confirmStart': return start(pending);
+  }
+});
+modal.addEventListener('click',e=>{
+  if (e.target!==modal) return;
+  const r=modal.getBoundingClientRect();
+  if (e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) close();
+});
+modal.addEventListener('submit',e=>{
+  if (e.target.id!=='seed-form') return;
+  e.preventDefault();
+  const seed=$('#seed').valueAsNumber;
+  if (!validSeed(seed)) {
+    $('#error').textContent='This campaign has no verified win. Choose another seed from 1 to 10,000.';
+    return;
+  }
+  requestStart(seed);
+});
+render();

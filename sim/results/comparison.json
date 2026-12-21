@@ -1,0 +1,244 @@
+{
+  "outcomes": {
+    "Fighting retreat": {
+      "n": 10000,
+      "oldWins": 4108,
+      "newWins": 4379,
+      "gained": 1323,
+      "lost": 1052
+    },
+    "Scorched earth": {
+      "n": 10000,
+      "oldWins": 4418,
+      "newWins": 4976,
+      "gained": 1718,
+      "lost": 1160
+    },
+    "Forced march": {
+      "n": 10000,
+      "oldWins": 2466,
+      "newWins": 3384,
+      "gained": 1555,
+      "lost": 637
+    },
+    "Defence in depth": {
+      "n": 10000,
+      "oldWins": 5241,
+      "newWins": 5070,
+      "gained": 1219,
+      "lost": 1390
+    },
+    "Counteroffensive": {
+      "n": 10000,
+      "oldWins": 2681,
+      "newWins": 3879,
+      "gained": 1702,
+      "lost": 504
+    },
+    "Adaptive": {
+      "n": 10000,
+      "oldWins": 7291,
+      "newWins": 8028,
+      "gained": 1385,
+      "lost": 648
+    },
+    "Opening locked": {
+      "n": 10000,
+      "oldWins": 5002,
+      "newWins": 5236,
+      "gained": 1552,
+      "lost": 1318
+    },
+    "Generalist": {
+      "n": 10000,
+      "oldWins": 7792,
+      "newWins": 8617,
+      "gained": 1322,
+      "lost": 497
+    }
+  },
+  "weather": {
+    "dry": {
+      "n": 3362,
+      "oldWins": 2701,
+      "newWins": 2781,
+      "gained": 348,
+      "lost": 268
+    },
+    "fog": {
+      "n": 3329,
+      "oldWins": 1623,
+      "newWins": 2142,
+      "gained": 801,
+      "lost": 282
+    },
+    "rain": {
+      "n": 3309,
+      "oldWins": 2967,
+      "newWins": 3105,
+      "gained": 236,
+      "lost": 98
+    }
+  },
+  "fogPursuer": {
+    "n": 666,
+    "oldWins": 89,
+    "newWins": 377,
+    "gained": 301,
+    "lost": 13
+  },
+  "roads": {
+    "old": {
+      "routes": {
+        "100": {
+          "n": 1540,
+          "wins": 1297
+        },
+        "101": {
+          "n": 523,
+          "wins": 449
+        },
+        "110": {
+          "n": 483,
+          "wins": 403
+        },
+        "111": {
+          "n": 201,
+          "wins": 171
+        },
+        "000": {
+          "n": 3601,
+          "wins": 2854
+        },
+        "010": {
+          "n": 1226,
+          "wins": 914
+        },
+        "011": {
+          "n": 385,
+          "wins": 296
+        },
+        "001": {
+          "n": 1154,
+          "wins": 907
+        }
+      },
+      "mixedWins": 4266,
+      "beatBoth": 263,
+      "directOnlyWins": 773,
+      "detourOnlyWins": 1542
+    },
+    "now": {
+      "routes": {
+        "100": {
+          "n": 1515,
+          "wins": 1315
+        },
+        "101": {
+          "n": 433,
+          "wins": 376
+        },
+        "110": {
+          "n": 501,
+          "wins": 413
+        },
+        "111": {
+          "n": 161,
+          "wins": 107
+        },
+        "000": {
+          "n": 4345,
+          "wins": 3586
+        },
+        "011": {
+          "n": 368,
+          "wins": 281
+        },
+        "001": {
+          "n": 1052,
+          "wins": 862
+        },
+        "010": {
+          "n": 1280,
+          "wins": 1088
+        }
+      },
+      "mixedWins": 4335,
+      "beatBoth": 353,
+      "directOnlyWins": 1748,
+      "detourOnlyWins": 981
+    }
+  },
+  "longByWidth": {
+    "2": {
+      "n": 4952,
+      "wins": 4205,
+      "noEquip": 4152,
+      "noPontoon": 4118
+    },
+    "3": {
+      "n": 5048,
+      "wins": 4430,
+      "noEquip": 4404,
+      "noPontoon": 4432
+    }
+  },
+  "formerlyImpossible": [
+    {
+      "seed": 471,
+      "source": "main3",
+      "saved": 7
+    },
+    {
+      "seed": 2106,
+      "source": "main5",
+      "saved": 7
+    },
+    {
+      "seed": 2306,
+      "source": "search128",
+      "saved": 7
+    },
+    {
+      "seed": 4113,
+      "source": "search512",
+      "saved": 8
+    },
+    {
+      "seed": 4146,
+      "source": "search2048",
+      "saved": 7
+    },
+    {
+      "seed": 4353,
+      "source": "search512",
+      "saved": 8
+    },
+    {
+      "seed": 5247,
+      "source": "search512",
+      "saved": 7
+    },
+    {
+      "seed": 8463,
+      "source": "search512",
+      "saved": 7
+    },
+    {
+      "seed": 8758,
+      "source": "search32",
+      "saved": 7
+    },
+    {
+      "seed": 9366,
+      "source": "search512",
+      "saved": 7
+    },
+    {
+      "seed": 9616,
+      "source": "search128",
+      "saved": 8
+    }
+  ],
+  "verifiedThrough128": 9866
+}
