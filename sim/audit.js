@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import { initial, legalOrders, step, won } from './campaign.js';
 import { adaptive } from './players.js';
 import { play } from './play.js';
+import { controls, column, settings } from './controls.js';
 import { search } from './search.js';
 
 const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
@@ -19,7 +20,12 @@ const summary=JSON.parse(read('summary.json'));
 const raw=gunzipSync(read('campaigns.csv.gz'));
 const rows=raw.toString('utf8').trimEnd().split('\n');
 const headers=rows.shift().split(',');
-const widths=[32,128];
+const widths=[32,128,512,2048];
+const extraWidths=[128,512,2048,8192];
+const passes=[
+  ...widths.map(width=>({width})),
+  ...extraWidths.flatMap(width=>['ferry','guard'].map(mode=>({width,mode}))),
+];
 
 function dataRow(i) {
   const fields=rows[i].split(',');
@@ -42,16 +48,16 @@ function find(i) {
     line=r.moves.map(m=>m.order);
     source='main'+k;
   } else {
-    const restriction=Object.keys(summary.omissions).find(key=>row['without_'+key]==='1');
+    const restriction=controls.find(key=>row[column(key)]==='1');
     if (restriction) {
-      const r=play(seed,adaptive,{trace:true,banned:new Set(summary.omissions[restriction])});
+      const r=play(seed,adaptive,{trace:true,...settings(restriction)});
       line=r.moves.map(m=>m.order);
       source=restriction;
     } else {
-      for (const width of widths) {
-        const attempt=search(initial(seed),width);
+      for (const {width,mode} of passes) {
+        const attempt=search(initial(seed),width,mode);
         if (attempt.line) {
-          source='search'+width;
+          source=(mode??'search')+width;
           line=attempt.line;
           break;
         }
@@ -99,8 +105,8 @@ function validate(witnesses) {
     assert.equal(Number(row.seed),summary.firstSeed+i);
     assert.equal(Number(id),Number(row.seed));
     for (let j=0;j<wins.length;j++) if (winAt(row,j)) wins[j]++;
-    for (const key of Object.keys(summary.omissions)) {
-      restrictions[key]=(restrictions[key]||0)+Number(row['without_'+key]==='1');
+    for (const key of controls) {
+      restrictions[key]=(restrictions[key]||0)+Number(row[column(key)]==='1');
     }
     const changes=Array.from(row.plans).filter((x,j)=>j && x!==row.plans[j-1]).length;
     assert.equal(changes,Number(row.switches));
@@ -119,12 +125,14 @@ function validate(witnesses) {
       assert.ok(source==='exhausted'||source==='unresolved');
       if (source==='exhausted') proveLoss(Number(id));
       assert.ok(wins.every((_,k)=>!winAt(row,k)));
-      assert.equal(Object.keys(summary.omissions).some(k=>row['without_'+k]==='1'),false);
+      assert.equal(controls.some(k=>row[column(k)]==='1'),false);
     }
   }
   summary.policies.forEach((p,i)=>assert.equal(wins[i],summary.outcomes[p].wins));
   for (const [k,r] of Object.entries(summary.sensitivity)) assert.equal(restrictions[k],r.both+r.otherOnly);
-  return {verified, counts, widths, total:rows.length};
+  const exclude=witnesses.filter(w=>!w[3]).map(w=>Number(w[0]));
+  const playtestPool={firstSeed:summary.firstSeed,lastSeed:summary.lastSeed,eligible:verified,exclude};
+  return {verified, counts, widths, extraWidths, total:rows.length, playtestPool};
 }
 
 if (!isMainThread) {

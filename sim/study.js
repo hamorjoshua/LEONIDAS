@@ -11,13 +11,9 @@ import { doctrines, adaptive, locked, generalist } from './players.js';
 import { play } from './play.js';
 import { summarize } from './summary.js';
 
+import { controls, column, omissions, experiments, settings } from './controls.js';
+
 const policies=[...doctrines,adaptive,locked,generalist];
-const omissions={
-  upgrades:['equip'], rally:['rally'], fortification:['works'], demolition:['burn'],
-  offensive:['counter','raid'], transport:['march'], pontoon:['pontoon'],
-  cavalry:['scout','raid'], reserve:['reserve'], sorties:['sortie'],
-  withdrawal:['yield'], straightOnly:['detourRoad'], detourOnly:['directRoad'],
-};
 function trial(seed,sensitivity) {
   const map=generate(seed);
   const runs=policies.map(p=>play(map,p));
@@ -28,9 +24,18 @@ function trial(seed,sensitivity) {
   assert.deepEqual(frozen.uses,match.uses);
   const without={};
   if (sensitivity) {
-    for (const [key,ops] of Object.entries(omissions)) {
-      const r=play(map,adaptive,{banned:new Set(ops)});
-      assert.ok(ops.every(op=>!r.uses[op]));
+    for (const key of controls) {
+      const config=settings(key);
+      const r=play(map,adaptive,config);
+      for (const op of config.banned) assert.ok(!r.uses[op]);
+      if (config.banned.has('directRoad')) assert.ok(!r.routes.includes(0));
+      if (config.banned.has('detourRoad')) assert.ok(!r.routes.includes(1));
+      if (config.keepCrew===false) assert.ok(!r.uses.keep);
+      if (config.bridgeDepth || config.keepCrew===false) {
+        assert.equal(r.bridge,advice.bridge);
+        assert.deepEqual(r.plans,advice.plans);
+        assert.deepEqual(r.routes,advice.routes);
+      }
       without[key]=Number(r.win);
     }
   }
@@ -80,19 +85,19 @@ if (!isMainThread) {
   const stats=summarize(rows,policies);
   const fields=['seed','commander','weather','train','bridgeWidth',
     ...policies.flatMap((_,i)=>['saved'+i,'end'+i,'turns'+i]),'opening','switches','plans','routes',
-    ...Object.keys(omissions).map(key=>'without_'+key)];
+    ...controls.map(column)];
   const csv=[fields.join(',')];
   const status={withdrawn:'W',routed:'R',overtaken:'T',captured:'C'};
   for (const {seed,runs,without} of rows) {
     const r=runs[5];
     csv.push([seed,r.commander,r.weather,r.train,r.width,
       ...runs.flatMap(x=>[x.saved,status[x.end],x.turn]),r.opening,r.switches,
-      r.plans.join(''),r.routes.join(''),...Object.keys(omissions).map(k=>without[k])].join(','));
+      r.plans.join(''),r.routes.join(''),...controls.map(k=>without[k])].join(','));
   }
   const raw=csv.join('\n')+'\n';
   const report={
     firstSeed:start, lastSeed:start+count-1, count, policies, commanders,
-    sensitivityCount, omissions, totalRuns:count*policies.length+sensitivityCount*Object.keys(omissions).length,
+    sensitivityCount, omissions, experiments, totalRuns:count*policies.length+sensitivityCount*controls.length,
     csvSHA256:createHash('sha256').update(raw).digest('hex'), ...stats,
   };
   mkdirSync(out,{recursive:true});

@@ -1,0 +1,22 @@
+{
+  "starts": 10000,
+  "arrivals": 9310,
+  "states": 8478937,
+  "winnable": 8061,
+  "won": 8028,
+  "atMaximum": 7187,
+  "keepNecessary": 70,
+  "keepImprovesMaximum": 277,
+  "canLightOnArrival": 116,
+  "canDelayOnArrival": 8060,
+  "lastWindow": 3896,
+  "deadlineForced": 351,
+  "canWaitAndWin": 4132,
+  "waitingCanSaveMore": 399,
+  "examples": {
+    "lastWindow": 1,
+    "waitLonger": 25,
+    "keep": 48,
+    "missed": 406
+  }
+}

@@ -25,22 +25,24 @@ function terminal(s) {
   return (won(s) ? 500 : -170) + 12*s.safe.length;
 }
 
-// Shared endgame captain. Enumerate the rescue counts over the next three
-// waves. Never concede a secured crossing for a known immediate capture.
-function bridge(s, depth) {
-  if (s.result) return { score:terminal(s), saved:s.result==='withdrawn' ? s.safe.length : -1 };
-  if (!depth) return {score: s.safe.length * 10, saved:s.safe.length};
-  const f = forecast(s)[0];
-  const possible = orders(s,f);
-  let best = {saved:-2};
+// Each forecast must find a complete demolition sequence. A wave that
+// leaves the span open at the horizon cannot be scored as a safe retreat.
+// The forced last ferry after lighting the fuse needs no further decision.
+export function bridge(s, depth=3, keepCrew=true) {
+  if (s.result) return { saved:s.result==='withdrawn' ? s.safe.length : -1, finish:s.turn };
+  const f=forecast(s)[0];
+  const possible=orders(s,f);
+  let best=null;
   for (let j=possible.length-1; j>=0; j--) {
-    const a = possible[j];
-    const t = applyOrder(s,f,a);
-    const result = bridge(t,depth-1);
-    if (result.saved > best.saved || (result.saved === best.saved && a.op === 'fire')) {
-      best = { saved:result.saved, order:a, next:t, score:result.score };
+    const a=possible[j];
+    if (!keepCrew && a.op==='keep') continue;
+    if (depth<=1 && a.op!=='light' && a.op!=='last') continue;
+    const t=applyOrder(s,f,a);
+    const r=bridge(t,depth-1,keepCrew);
+    if (!best || r.saved>best.saved || (r.saved===best.saved && r.finish<best.finish)) {
+      best={saved:r.saved,finish:r.finish,order:a,next:t};
     }
-    if (best.saved === s.safe.length + active(s)) break;
+    if (best.saved===s.safe.length+active(s)) break;
   }
   return best;
 }
@@ -60,13 +62,14 @@ function features(s) {
   }
   for (const i of s.foes) enemy+=s.hp[i];
   const n=active(s), d=distance(s);
-  const slack=s.map.deadline-s.turn-3-d/2.6;
+  const slack=s.map.deadline-s.turn-4-d/2.6;
   const rush=Math.max(0,3-slack);
   return {
     time:-1.23*d - rush*1.5 + 0.98*Math.min(train,d),
     care:-s.lost.length*5 - s.scattered.length*2.3 - 3*Math.max(0,8-n),
-    force:power*1.75 + s.works*1.15 + s.delay*0.55 + s.ready.length*0.55
-      + (s.reserve>=0 ? 0.8:0) + (s.pontoon ? 4 : 2.2*building) - posted*0.23,
+    force:power*1.75 + Number(s.tools!==0)*0.9 + s.works*1.15 + s.delay*0.55 + s.ready.length*0.55
+      + (s.reserve>=0 ? 0.8:0) + s.guns*1.0
+      + (s.pontoon || building ? (s.map.bridgeWidth===2 ? 6 : 3.4) : 0) - posted*0.23,
     attrition:-0.8*enemy-0.75*s.foes.length,
   };
 }
@@ -110,7 +113,7 @@ function outlook(s) {
   return rate(features(s),neutral) - 1.5*Math.max(0,gap);
 }
 
-export function choose(s, player, previous = -1, banned) {
+export function choose(s, player, previous = -1, banned, horizon=3) {
   if (s.result) throw Error('Cannot plan past a final position');
   if (s.leg===3) return { ...bridge(s,3), plan:previous, switchOrder:false };
   const list=options(s,banned);
@@ -126,7 +129,7 @@ export function choose(s, player, previous = -1, banned) {
     return v(b)-v(a);
   }).slice(0,profiles.length) : null;
   // Receding horizon. Project each staff plan from this position, for
-  // three contacts, with its own decisions after each simulated contact.
+  // the chosen horizon, with fresh decisions after each contact.
   // No completed games, future results from the benchmark or seed lookup.
   const candidates=[], scores=[];
   for (let k=0; k<(neutralRoots || profiles).length; k++) {
@@ -135,8 +138,8 @@ export function choose(s, player, previous = -1, banned) {
     candidates.push(first);
     let t=first.next;
     let score=0;
-    for (let j=0;j<3;j++) {
-      if (t.result || t.leg===3 || j===2) { score+=outlook(t); break; }
+    for (let j=0;j<horizon;j++) {
+      if (t.result || t.leg===3 || j===horizon-1) { score+=outlook(t); break; }
       score+=0.10*rate(features(t),neutral);
       t=take(options(t,banned),p).next;
     }

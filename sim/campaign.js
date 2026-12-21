@@ -1,4 +1,5 @@
 import { generate, ground } from './scenario.js';
+import { bridgeOrders, crossRiver } from './bridge.js';
 
 export function initial(game) {
   const map = typeof game === 'number' ? generate(game) : game;
@@ -7,8 +8,8 @@ export function initial(game) {
     road: map.roster.map((_,i) => i), ready: [], reserve: -1, posted: [],
     scattered: [], lost: [], safe: [], strength: map.strength.slice(),
     foes: map.enemy.map((_,i) => i), hp: map.enemy.map(e => e.hp),
-    delay: map.headStart, works: 0, demolished: false, pontoon: false,
-    grace: 0, bridgeTurn: 0, result: null,
+    delay: map.headStart, works: 0, kitSpent: false, pontoon: false,
+    guns: 0, tools: 0, party: -1, grace: 0, bridgeTurn: 0, result: null,
   };
 }
 
@@ -58,18 +59,30 @@ function approach(s, terrain) {
   const { commander, weather } = s.map;
   const land = ground[terrain], index = selectEnemy(s,land);
   const id = s.foes[index], e = s.map.enemy[id];
-  let arrival = e.interval + s.delay;
+  let arrival = e.interval;
   let power = pressure(s,id,land);
-  if (commander === 'Pursuer' && e.kind !== 'battery') arrival--;
+  // A swift pursuer and low visibility shorten the same warning window.
+  // Fog obscures the column from both sides. A delay earned by the player
+  // is applied after the floor, so it cannot disappear under both penalties.
+  const swift = commander==='Pursuer' && e.kind!=='battery';
+  const flank = commander==='Manoeuvrist' && e.kind==='flank';
+  const obscured = weather==='fog' && e.kind!=='battery';
+  if (swift || flank || obscured) arrival--;
   if (commander === 'Methodical') { arrival++; power++; }
   if (commander === 'Cautious' && (s.works || s.ready.length >= 2)) {
     arrival++; power++;
   }
-  if (commander === 'Manoeuvrist' && e.kind === 'flank') arrival--;
-  if (weather === 'fog' && e.kind !== 'battery') arrival--;
   if (weather === 'rain' && e.kind === 'battery') arrival++;
+  // Enemy columns converge on the bridge. Every other wave brings
+  // another point of fire up to the river, including after a free wave.
+  if (terrain==='bridge') power+=Math.min(3, Math.floor((s.turn-s.bridgeTurn)/2));
   const cover = land.cover + (s.works ? 2 : 0);
-  return { index, id, kind: e.kind, arrival: Math.max(1,arrival), power: Math.max(1, power - cover) };
+  // A head start supplies the opening window. In later engagements,
+  // earned delays are added on top of the warning rather than absorbed.
+  if (!s.turn) arrival+=s.delay;
+  const floor = s.route<0 ? Math.max(1,2-s.ready.length) : 1;
+  return { index, id, kind: e.kind, arrival: Math.max(floor,arrival)+(s.turn ? s.delay : 0),
+    power: Math.max(1, power - cover) };
 }
 
 function front(s, route) {
@@ -94,20 +107,16 @@ export function forecast(s) {
 export function orders(s, f) {
   const out = [];
   const add = (op, unit = -1, target = -1) => out.push({route:f.route, op, unit, target});
-  if (s.leg === 3) {
-    add('fire');
-    const cap = Math.min(f.ready.length, s.map.bridgeWidth + Number(s.pontoon));
-    for (let n = 0; n <= cap; n++) add('cross', -1, n);
-    return out;
-  }
+  if (s.leg === 3) return bridgeOrders(s,f);
   add('stand');
+  if (s.guns>0) add('volley');
   if (s.road.length > f.arrived && f.ready.length < f.capacity) add('delay');
   if (f.ready.length && s.road.length > f.arrived) add('yield');
   const convoy = s.posted.filter(p=>p.job==='march').length;
   const chosen = new Set();
   // Equally strong formations of the same arm have identical powers.
   for (const i of f.ready) {
-    const arm = s.map.roster[i], key = arm + s.strength[i];
+    const arm = s.map.roster[i], key = arm + s.strength[i] + Boolean(s.tools & (1<<i));
     if (chosen.has(key)) continue;
     chosen.add(key);
     if (convoy < 2) add('march',i);
@@ -116,11 +125,15 @@ export function orders(s, f) {
       add('sortie',i);
       add('counter',i);
     }
-    if (arm === 'pioneers') {
-      if (!s.demolished) add('burn',i);
+    // Tools let a second arm build or demolish on a subsequent stretch.
+    // Only pioneers can fit a new set of tools or assemble the ferry.
+    if (!s.kitSpent && (arm==='pioneers' || (s.tools & (1<<i)))) {
+      add('burn',i);
       if (!s.works) add('works',i);
-      if (!s.pontoon && s.leg < 2 && !s.posted.some(p=>p.job==='pontoon')) add('pontoon',i);
-      for (const j of f.ready) if (j !== i && s.strength[j] < 3) add('equip',i,j);
+    }
+    if (arm === 'pioneers' && !s.kitSpent) {
+      if (!s.pontoon && s.left > 3 && !s.posted.some(p=>p.job==='pontoon')) add('pontoon',i);
+      for (const j of f.ready) if (j !== i && s.strength[j] < 3 && !(s.tools & (1<<j))) add('equip',i,j);
     }
     if (arm === 'horse') {
       add('scout',i);
@@ -160,30 +173,6 @@ function routEnemy(t) {
   return finish(t,'withdrawn');
 }
 
-function crossing(s,t,a,f,log) {
-  if (a.op === 'fire') return finish(t,'withdrawn');
-  // The weakest waiting formations go first. Keeping the stronger troops on
-  // the near bank can be worth foregoing available places on the bridge.
-  t.ready.sort((i,j)=>s.strength[i]-s.strength[j]);
-  t.safe.push(...t.ready.splice(0,a.target));
-  if (!active(t)) return finish(t,'withdrawn');
-  if (s.grace > 0) {
-    t.grace--;
-    if (log) log.free = true;
-  } else {
-    t.foes.push(t.foes.splice(f.index,1)[0]);
-    let need = f.power;
-    while (need > 0 && t.ready.length) {
-      const i = t.ready.pop();
-      need -= t.strength[i];
-      t.road.push(i);
-    }
-    if (need > 0) return finish(t,'captured');
-  }
-  if (t.turn >= s.map.deadline) return finish(t,'overtaken');
-  return t;
-}
-
 function moveToBack(t, id) {
   const k = t.foes.indexOf(id);
   if (k >= 0) t.foes.push(t.foes.splice(k,1)[0]);
@@ -199,7 +188,7 @@ export function applyOrder(s, f, a, log) {
   t.route = f.route;
   t.delay = 0;
   t.works = Math.max(0,s.works-1);
-  if (s.leg === 3) return crossing(s,t,a,f,log);
+  if (s.leg === 3) return crossRiver(s,t,a,f,log,finish);
   t.left += f.extra;
   const { unit:i, op, target } = a;
   const { map } = t;
@@ -211,8 +200,10 @@ export function applyOrder(s, f, a, log) {
   let advance = 1 + s.posted.filter(p=>p.job==='march').length;
   if (map.train === 'baggage' && f.type === 'plain') advance++;
   if (i >= 0) deploy(i);
+  if (op==='works' || op==='burn' || op==='equip' || op==='pontoon') t.kitSpent=true;
   switch (op) {
     case 'stand': break;
+    case 'volley': t.guns--; blocks=3; break;
     case 'delay': t.ready.push(t.road.shift()); force++; break;
     case 'yield': force++; advance++; break;
     case 'march': detach(op,2); advance++; break;
@@ -223,17 +214,18 @@ export function applyOrder(s, f, a, log) {
       force = t.hp[f.id] ? Math.max(0,force-str) : 0;
       engaged.push(i); break;
     case 'burn':
-      t.demolished = true;
       blocks = (f.type === 'ford' || f.type === 'causeway') ? 5 : 3;
       t.delay = 2;
       t.lost.push(...t.scattered); t.scattered = [];
       engaged.push(i); break;
     case 'works': detach(op,1); t.works = f.type === 'village' ? 4 : 3; break;
-    case 'pontoon': detach(op,4); break;
+    case 'pontoon': detach(op,2); break;
     case 'equip':
-      deploy(target);
+      // The pioneer issues tools and leaves. The receiving formation
+      // holds immediately and can also wire the bridge later.
+      t.tools |= 1 << target;
       t.strength[target]++;
-      engaged.push(i,target);
+      engaged.push(i);
       break;
     case 'scout':
       t.delay = 2;
@@ -284,12 +276,21 @@ export function applyOrder(s, f, a, log) {
     t.lost.push(t.scattered.shift());
   }
   let overrun = 0;
+  const reformed=[];
   while (need > 0 && t.road.length) {
     const id = t.road.shift();
     need -= t.strength[id];
-    t.scattered.push(id);
+    // Entrenching tools can be abandoned to keep a formation together.
+    // Remove only the equipment bonus. A spent set cannot rig the span.
+    if (t.tools & (1 << id)) {
+      t.tools &= ~(1 << id);
+      t.strength[id]--;
+      reformed.push(id);
+      if (log) (log.discarded??=[]).push(id);
+    } else t.scattered.push(id);
     overrun++;
   }
+  t.road.push(...reformed);
   // Recoil can carry the column past an attack before it deploys. That
   // contingent has to come back up the road, the original stack's key trade.
   if (overrun && t.foes.length > 1) {
@@ -307,16 +308,29 @@ export function applyOrder(s, f, a, log) {
   });
   t.work += advance;
   t.left -= advance;
+  // A completed direct road delivers one battery to the next position.
+  // On the covered lane one scattered formation can catch the column.
+  if (t.left<=0) {
+    if (t.route===0) {
+      t.guns=1;
+      if (log) log.gunDelivered=true;
+    } else if (t.scattered.length) {
+      const id=t.scattered.shift();
+      t.strength[id]=1;
+      t.road.push(id);
+      if (log) log.rejoined=id;
+    }
+  }
   if (need > 0 || active(t)<4) return finish(t,'routed');
   if (!t.foes.length) return routEnemy(t);
   if (t.turn >= map.deadline) return finish(t,'overtaken');
   if (t.left <= 0) {
     t.leg++;
     t.route = -1;
-    t.demolished = false;
+    t.kitSpent = false;
     if (t.leg === 3) {
       t.left=0; t.bridgeTurn=t.turn;
-      t.grace=1+Number(!broke && advance>=3);
+      t.grace=Number(!broke && advance>=3);
       release(t);
     } else t.left += map.loads[t.leg];
   }
