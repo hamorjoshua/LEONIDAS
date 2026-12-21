@@ -27,6 +27,7 @@ const weatherNote={dry:'Normal marching conditions.',rain:'Rain slows artillery 
 const info=(title,content)=>`<article><h3>${title}</h3>${content}</article>`;
 const section=(title,content)=>info(title,`<p>${content}</p>`);
 const detail=(key,val)=>`<div class="kv"><span>${key}</span><b>${val}</b></div>`;
+const miniatureRow=(type,label,summary)=>`<div class="illustrated">${mark(type)}<div><b>${label}</b><p>${summary}</p></div></div>`;
 const line=(s,ids)=>ids.map(i=>nameOf(s,i)).join(', ')||'None';
 const when=s=>s.leg===3?'River':('Road '+roadOrdinal[s.leg]);
 const regimen=(s,i)=>`<button class="rollrow" data-do="unit" data-n="${i}">${mark(s.map.roster[i])}<span>${nameOf(s,i)}</span>${hasKit(s,i)?ico('equip'):''}<b>${s.strength[i]}</b>${ico('chevron-right')}</button>`;
@@ -47,7 +48,7 @@ export function dossier(s,p,i) {
   const list=p?.legal.filter(a=>a.unit===i || (a.op==='equip'&&a.target===i))??[];
   const ops=[...new Set(list.map(a=>a.op))];
   return `<div class="dossier">${portrait(arm)}<div><strong>${state}</strong>
-  <p>Strength ${s.strength[i]}${hasKit(s,i)?' · Equipped':''}</p>${mark(arm)}</div></div>
+  <p>Strength ${s.strength[i]}${hasKit(s,i)?' · Equipped':''}</p></div></div>
   <p>${role[arm]}</p>${hasKit(s,i)?'<p>Tools permit demolition, fieldworks and a skilled fuse party. Discarded on the first overrun.</p>':''}
   ${ops.length?info('Plan an order',`<div class="ops">${ops.map(op=>{
     const a=list.find(o=>o.op===op);
@@ -65,7 +66,7 @@ export function pursuit(s,p) {
     '<p>Terrain, weather and existing cover are included. Your order can change both totals. The forecast shows the result.</p>')+
     info('Enemy column',s.foes.map((id,k)=>{
       const e=s.map.enemy[id];
-      return `<div class="hostile ${id===f.id?'now':''}"><b>${k+1}. ${foes[e.kind]} ${id===f.id?'· Selected':''}</b><small>${s.hp[id]} / ${e.hp} HP</small>
+      return `<div class="hostile ${id===f.id?'now':''}">${mark(e.kind)}<b>${k+1}. ${foes[e.kind]} ${id===f.id?'· Selected':''}</b><small>${s.hp[id]} / ${e.hp} HP</small>
       <p>Base attack ${e.force} · Interval ${e.interval}</p></div>`;
     }).join('')+'<p>The commander chooses from the first '+(s.map.commander==='Manoeuvrist'?4:3)+' units. Each lost HP reduces attack. An interval is the base number of arrivals before contact.</p>');
 }
@@ -77,7 +78,7 @@ export function overview(game,p) {
       const entry=journal.find(x=>x.leg===k);
       return info('Road '+roadOrdinal[k]+(k===s.leg&&!s.result?' · Current':''),roads.map((r,i)=>{
         const picked=entry?.order.route===i,selected=!entry&&k===s.leg&&p?.a.route===i;
-        return `<div class="itinerary ${picked||selected?'current':''}">${ico(i?'ridge':'road')}<span><b>${roadNames[r.type]} · ${i?'Detour':'Direct'}${picked?' · Taken':selected?' · Planned':''}</b><small>${m.loads[k]+r.extra} sections · ${i?'Recover a straggler':'Deliver a battery'}</small></span></div>`;
+        return `<div class="itinerary ${picked||selected?'current':''}">${mark(r.type)}<span><b>${roadNames[r.type]} · ${i?'Detour':'Direct'}${picked?' · Taken':selected?' · Planned':''}</b><small>${m.loads[k]+r.extra} sections · ${i?'Recover a straggler':'Deliver a battery'}</small></span></div>`;
       }).join(''));
     }).join('')+
     '<p>Distances above are before carryover. Excess movement shortens the next stretch.</p>'+
@@ -93,7 +94,7 @@ export function prediction(p) {
   const nextWave=next.leg===3;
   const route=s.leg<3?(f.route?'A covered finish can recover one straggler.':'Finishing this road provides a battery. '):'';
   const fuse=next.party>=0&&!next.result;
-  return section(jobs[a.op]+(a.unit>=0?' · '+nameOf(s,a.unit):''),description)+
+  return miniatureRow(a.unit>=0?s.map.roster[a.unit]:f.type,jobs[a.op]+(a.unit>=0?' · '+nameOf(s,a.unit):''),description)+
     info(outcome,detail('This order',advance)+events.map(e=>`<p>${e}</p>`).join('')+
       detail('Organized',active(s)+' before · '+active(next)+' after')+
       detail('Scattered',next.scattered.length)+detail('Lost',next.lost.length)+detail('Safe',next.safe.length)+
@@ -108,7 +109,7 @@ export function prediction(p) {
     button('close','Return to orders','check','outline');
 }
 export function recommendation(s,p,plan) {
-  return section(s.leg===3?'Bridge captain':doctrines[plan],
+  return miniatureRow(s.leg===3?'bridge':p.a.unit>=0?s.map.roster[p.a.unit]:p.f.type,s.leg===3?'Bridge captain':doctrines[plan],
     s.leg===3?'The captain compares the next three decisions and the final wave.':
     'Your officers compared five doctrines up to six contacts ahead. This is their preferred first order. They can be wrong.')+
     info(jobs[p.a.op],(s.leg===3?detail('Send across',p.a.target):detail('Road',roadNames[p.f.type]))+
@@ -119,7 +120,7 @@ export function journal(game) {
   return section('Campaign '+game.s.map.seed,'Your orders are recorded on this device. Replaying the same campaign gives you the same armies and roads.')+
     (!game.journal.length?'<p>No orders issued yet.</p>':game.journal.slice().reverse().map(e=>
       info('Turn '+e.turn+' · '+jobs[e.order.op],
-        detail(roadNames[e.terrain],foes[e.foe])+(e.order.unit>=0?detail('Assigned',nameOf(game.s,e.order.unit)):'')+
+        `<div class="encounter">${mark(e.terrain)}${roadNames[e.terrain]}<b>${foes[e.foe]}</b>${mark(e.foe)}</div>`+(e.order.unit>=0?detail('Assigned',nameOf(game.s,e.order.unit)):'')+
         (e.order.op==='equip'?detail('Equipped',nameOf(game.s,e.order.target)):'')+
         (e.leg===3?detail('Sent across',e.order.target):'')+detail(e.outcome,e.advance)+
         e.events.map(event=>'<p>'+event+'</p>').join('')+
@@ -138,14 +139,15 @@ export function campaigns(game,history) {
   <a class="classic" href="./classic.html">Play the original Buffer Stack</a>`;
 }
 export const guide=
-  section('Bring seven home','Lead twelve regiments over three roads. Get at least seven across the river and destroy the bridge by the deadline. If you eliminate every pursuer first, the organized troops escape automatically. Both endings require seven survivors.')+
-  section('Read the field map','Retreat down the page. The enemy approaches from above in red. Blue blocks form the rear guard and the marching column. Each numbered block identifies a regiment. Gold dots show its strength. Tap the guard, column, or pursuit for details. The gold arrow projects the convoy’s move. Each junction brings the next road into focus.')+
-  section('Your first order','Tap a road or its sign. On a phone, the portraits select quick orders. All orders opens the full list. The map previews each change to attack and defense. Open Forecast for exact consequences. Only issuing an order advances time and locks the road.')+
-  section('Keep the column moving','A card’s top-right number is its strength. Up to four regiments arrive from the front, three on a ford or causeway. Your assigned unit usually leaves the line. The rest defend in order until their strength covers the attack. Used troops rotate to the rear. You advance one section, plus one if the guard holds, plus any bonuses.')+
+  '<div class="actions">'+button('journal','Journal','book','outline')+button('campaign','Campaigns','map','outline')+'</div>'+
+  miniatureRow('horse','Bring seven home','Lead twelve regiments over three roads. Get at least seven across the river and destroy the bridge by the deadline. If you eliminate every pursuer first, the organized troops escape automatically. Both endings require seven survivors.')+
+  section('Read the field map','Retreat down the page. The enemy approaches from above in red. Each upright figure in the rear guard represents one point of strength. Several can belong to one regiment. The wagon and its escorts stand for the marching column. The plates show enemy attack, guard strength and the number in the column. Tap them for details. The gold arrow projects the convoy’s move. Each junction brings the next road into focus.')+
+  section('Your first order','Tap a road or its sign. On a phone, the four keys below the map select quick orders. All orders opens the full list. The map previews each change to attack and defense. Tap the predicted outcome beside Issue order for the full forecast. Only issuing an order advances time and locks the road.')+
+  section('Keep the column moving','A regiment’s top-right number is its strength. Up to four regiments arrive from the front, three on a ford or causeway. Your assigned unit usually leaves the line. The rest defend in order until their strength covers the attack. Used troops rotate to the rear. You advance one section, plus one if the guard holds, plus any bonuses.')+
   section('When the line breaks','A shortfall scatters troops from the front of the waiting column. Cavalry can pick off stragglers and flankers can catch detached troops. A deep recoil can also bypass a pursuer. A deficit the column cannot cover, or fewer than four organized troops on the road, means a rout.')+
   info('Know your regiments',Object.entries(role).map(([arm,text])=>`<div class="guide-unit">${mark(arm)}<p><b>${arms[arm]}.</b> ${text}</p></div>`).join(''))+
   section('The two roads','Finish the direct road to gain one battery, with room for one at most. A longer detour recovers the first scattered regiment at strength one. Excess movement carries forward. Tap the landscape conditions or turn counter for the full itinerary.')+
   section('One project per road','Demolition delays pursuit but loses all scattered troops. Fieldworks protect upcoming contacts. Tools give strength and the ability to build or light the fuse. The pontoon needs two more road contacts after work starts. A broken flank can cost the builders.')+
-  section('The last crossing','At the bridge, send the weakest over first, even zero if necessary. The strongest left behind must cover the wave. A specialist held back can neither defend nor cross. The pontoon takes the last regiment in the queue, or adds a front place if the queue is empty. Hold the final road contact while moving at least three sections to earn one free wave. Pressure rises every two waves.')+
+  miniatureRow('bridge','The last crossing','At the bridge, send the weakest over first, even zero if necessary. The strongest left behind must cover the wave. A specialist held back can neither defend nor cross. The pontoon takes the last regiment in the queue, or adds a front place if the queue is empty. Hold the final road contact while moving at least three sections to earn one free wave. Pressure rises every two waves.')+
   section('Leave time for the fuse','Allow at least two orders. Choose how many to send while the demolition party lights the fuse. A stored battery covers a shortage of up to two. The last wave is forced. A skilled party brings one companion, while an improvised crew uses a place for powder and escapes alone. Anyone left behind is lost. Losing the bridge is a defeat even with seven safe.')+
   section('Consult the staff','Advice compares plans from this position. You can preview the recommendation without issuing it. All campaigns are deterministic. Use the journal to see where the situation changed, then replay the same seed.');

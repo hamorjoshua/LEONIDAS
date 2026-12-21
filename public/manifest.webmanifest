@@ -1,12 +1,12 @@
 {
-  "name": "LEONIDAS · In Good Order",
-  "short_name": "LEONIDAS",
+  "name": "In Good Order",
+  "short_name": "In Good Order",
   "description": "Lead twelve regiments through a fighting retreat. Save seven and deny the crossing.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#2e233f",
-  "theme_color": "#2e233f",
+  "background_color": "#081e3b",
+  "theme_color": "#081e3b",
   "icons": [
     {
       "src": "./icon-192.png",

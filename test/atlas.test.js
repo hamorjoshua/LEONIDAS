@@ -95,6 +95,8 @@ test('guard, convoy, bridge and ferry account for each regiment across all start
         const p=draft(s,a),v=situation(p);
         const power=v.line.reduce((n,id)=>n+s.strength[id]+Number(a.op==='equip'&&a.target===id),0);
         assert.equal(v.defence,power);
+        assert.equal(v.figures.length,power);
+        assert.ok(v.figures.every(id=>v.line.includes(id)));
         assert.equal(new Set(v.slots).size,v.slots.length);
         const aboard=v.span.concat(v.ferry===undefined?[]:[v.ferry]);
         assert.deepEqual(sorted([...s.lost,...s.safe,...s.scattered,...v.waiting,...v.line,
@@ -126,4 +128,35 @@ test('guard, convoy, bridge and ferry account for each regiment across all start
     }
   }
   assert.ok(seen.has('ferry')&&seen.has('carryover'));
+});
+
+test('the same miniatures identify every arm, attacker and district in the field book',async()=>{
+  const {miniature,rear,opponent}=await import('../src/miniatures.js');
+  const {arms,foes,roadNames}=await import('../src/retreat-model.js');
+  for(const kind of [...Object.keys(arms),...Object.keys(foes),...Object.keys(roadNames)]){
+    const html=miniature(kind);
+    assert.match(html,/--x:[0-3];--y:[0-3]/);
+    if(arms[kind])assert.match(html,new RegExp('--x:'+rear[kind]+';--y:1'));
+    if(foes[kind])assert.match(html,new RegExp('--x:'+opponent[kind]%4+';--y:'+Math.floor(opponent[kind]/4)));
+    if(roadNames[kind])assert.match(html,/scenery/);
+  }
+});
+
+test('road signs stay on the active fork as the book zooms in',async()=>{
+  const {HEIGHT,signPosition}=await import('../src/march-map.js');
+  for(let leg=0;leg<3;leg++){
+    const paths=roadsFor(generate(638),leg);
+    for(const way of paths[0]){
+      assert.ok(Math.abs(signPosition(leg)*HEIGHT/100-way.at(.5)[1])<1e-6);
+    }
+  }
+});
+
+test('every command has a matching enamel key on the board and in the order book',async()=>{
+  const {jobs}=await import('../src/retreat-model.js');
+  const {ico}=await import('../src/insignia.js');
+  for(const key of Object.keys(jobs)){
+    assert.match(ico(key),/class="ic cast"/);
+    assert.doesNotMatch(ico(key),/undefined|NaN/);
+  }
 });

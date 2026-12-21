@@ -1,4 +1,4 @@
-# LEONIDAS · The last crossing
+# In Good Order · The last crossing
 
 **I would build a playable retreat next.** The best reason is the last wave of seed 6546. With the Pursuer closing in through fog, the player leaves a pioneer detachment on the near bank for three waves. Twice it sends nobody across the main bridge. Keeping the guard intact lets the ferry pick up two more regiments from the tail of the column. Ten get home. Replay the identical approach with a captain who cannot hold the pioneers aside and only six escape.
 
