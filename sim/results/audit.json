@@ -1,0 +1,33 @@
+{
+  "verified": 9618,
+  "counts": {
+    "main0": 4108,
+    "main7": 704,
+    "main4": 155,
+    "main2": 181,
+    "main3": 866,
+    "main5": 1191,
+    "main1": 1226,
+    "search32": 526,
+    "offensive": 46,
+    "search128": 257,
+    "unresolved": 371,
+    "detourOnly": 75,
+    "rally": 55,
+    "fortification": 49,
+    "transport": 52,
+    "exhausted": 11,
+    "cavalry": 14,
+    "demolition": 26,
+    "sorties": 34,
+    "withdrawal": 27,
+    "straightOnly": 11,
+    "pontoon": 3,
+    "upgrades": 12
+  },
+  "widths": [
+    32,
+    128
+  ],
+  "total": 10000
+}

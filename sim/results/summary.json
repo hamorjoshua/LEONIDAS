@@ -1,0 +1,1363 @@
+{
+  "firstSeed": 1,
+  "lastSeed": 10000,
+  "count": 10000,
+  "policies": [
+    "Fighting retreat",
+    "Scorched earth",
+    "Forced march",
+    "Defence in depth",
+    "Counteroffensive",
+    "Adaptive",
+    "Opening locked",
+    "Generalist"
+  ],
+  "commanders": [
+    "Pursuer",
+    "Methodical",
+    "Manoeuvrist",
+    "Opportunist",
+    "Cautious"
+  ],
+  "sensitivityCount": 10000,
+  "omissions": {
+    "upgrades": [
+      "equip"
+    ],
+    "rally": [
+      "rally"
+    ],
+    "fortification": [
+      "works"
+    ],
+    "demolition": [
+      "burn"
+    ],
+    "offensive": [
+      "counter",
+      "raid"
+    ],
+    "transport": [
+      "march"
+    ],
+    "pontoon": [
+      "pontoon"
+    ],
+    "cavalry": [
+      "scout",
+      "raid"
+    ],
+    "reserve": [
+      "reserve"
+    ],
+    "sorties": [
+      "sortie"
+    ],
+    "withdrawal": [
+      "yield"
+    ],
+    "straightOnly": [
+      "detourRoad"
+    ],
+    "detourOnly": [
+      "directRoad"
+    ]
+  },
+  "totalRuns": 210000,
+  "csvSHA256": "754ab3f0b65fb7a9ade95d88283587a784fd9ec1cde236c397a698aac6281588",
+  "outcomes": {
+    "Fighting retreat": {
+      "wins": 4108,
+      "meanSaved": 4.7705,
+      "atBridge": 5672,
+      "pursuitDestroyed": 0,
+      "ends": {
+        "withdrawn": 5672,
+        "routed": 4234,
+        "overtaken": 94
+      },
+      "saves": [
+        4385,
+        0,
+        214,
+        168,
+        476,
+        290,
+        359,
+        401,
+        618,
+        549,
+        594,
+        719,
+        1227
+      ],
+      "allTwelve": 1227,
+      "meanTurns": 14.1234,
+      "meanKills": 0.4712,
+      "meanBypassed": 1.971,
+      "meanSwitches": 0,
+      "changedOrders": 0,
+      "threeOrMorePlans": 0,
+      "inCrisis": 5284,
+      "wonAfterCrisis": 101,
+      "plans": [
+        116024,
+        0,
+        0,
+        0,
+        0
+      ],
+      "uses": {
+        "sortie": 24875,
+        "delay": 11623,
+        "stand": 34961,
+        "counter": 4727,
+        "rally": 15393,
+        "yield": 1075,
+        "cross": 24366,
+        "burn": 13196,
+        "march": 4921,
+        "works": 4757,
+        "scout": 424,
+        "reserve": 71,
+        "fire": 844,
+        "equip": 1
+      },
+      "commander": {
+        "Pursuer": {
+          "n": 2000,
+          "wins": 283
+        },
+        "Methodical": {
+          "n": 2000,
+          "wins": 628
+        },
+        "Manoeuvrist": {
+          "n": 2000,
+          "wins": 737
+        },
+        "Opportunist": {
+          "n": 2000,
+          "wins": 1340
+        },
+        "Cautious": {
+          "n": 2000,
+          "wins": 1120
+        }
+      },
+      "weather": {
+        "rain": {
+          "n": 3309,
+          "wins": 2091
+        },
+        "fog": {
+          "n": 3329,
+          "wins": 513
+        },
+        "dry": {
+          "n": 3362,
+          "wins": 1504
+        }
+      },
+      "bridgeWidth": {
+        "2": {
+          "n": 4952,
+          "wins": 1910
+        },
+        "3": {
+          "n": 5048,
+          "wins": 2198
+        }
+      },
+      "train": {
+        "hospital": {
+          "n": 3335,
+          "wins": 1325
+        },
+        "baggage": {
+          "n": 3298,
+          "wins": 1447
+        },
+        "ordnance": {
+          "n": 3367,
+          "wins": 1336
+        }
+      }
+    },
+    "Scorched earth": {
+      "wins": 4418,
+      "meanSaved": 4.9184,
+      "atBridge": 6168,
+      "pursuitDestroyed": 0,
+      "ends": {
+        "routed": 3804,
+        "withdrawn": 6168,
+        "overtaken": 28
+      },
+      "saves": [
+        3852,
+        0,
+        175,
+        91,
+        469,
+        456,
+        539,
+        583,
+        1150,
+        744,
+        768,
+        562,
+        611
+      ],
+      "allTwelve": 611,
+      "meanTurns": 13.3776,
+      "meanKills": 0.4877,
+      "meanBypassed": 1.7735,
+      "meanSwitches": 0,
+      "changedOrders": 0,
+      "threeOrMorePlans": 0,
+      "inCrisis": 5217,
+      "wonAfterCrisis": 180,
+      "plans": [
+        0,
+        108842,
+        0,
+        0,
+        0
+      ],
+      "uses": {
+        "burn": 21124,
+        "march": 23188,
+        "rally": 7548,
+        "stand": 13910,
+        "counter": 17740,
+        "scout": 6283,
+        "delay": 8459,
+        "cross": 24438,
+        "works": 1643,
+        "sortie": 5697,
+        "yield": 3213,
+        "raid": 37,
+        "fire": 496
+      },
+      "commander": {
+        "Pursuer": {
+          "n": 2000,
+          "wins": 406
+        },
+        "Methodical": {
+          "n": 2000,
+          "wins": 730
+        },
+        "Manoeuvrist": {
+          "n": 2000,
+          "wins": 855
+        },
+        "Opportunist": {
+          "n": 2000,
+          "wins": 1308
+        },
+        "Cautious": {
+          "n": 2000,
+          "wins": 1119
+        }
+      },
+      "weather": {
+        "rain": {
+          "n": 3309,
+          "wins": 2176
+        },
+        "fog": {
+          "n": 3329,
+          "wins": 611
+        },
+        "dry": {
+          "n": 3362,
+          "wins": 1631
+        }
+      },
+      "bridgeWidth": {
+        "2": {
+          "n": 4952,
+          "wins": 2130
+        },
+        "3": {
+          "n": 5048,
+          "wins": 2288
+        }
+      },
+      "train": {
+        "hospital": {
+          "n": 3335,
+          "wins": 1471
+        },
+        "baggage": {
+          "n": 3298,
+          "wins": 1538
+        },
+        "ordnance": {
+          "n": 3367,
+          "wins": 1409
+        }
+      }
+    },
+    "Forced march": {
+      "wins": 2466,
+      "meanSaved": 3.1881,
+      "atBridge": 4768,
+      "pursuitDestroyed": 0,
+      "ends": {
+        "routed": 5232,
+        "withdrawn": 4768
+      },
+      "saves": [
+        5232,
+        0,
+        102,
+        62,
+        969,
+        565,
+        604,
+        591,
+        833,
+        447,
+        292,
+        214,
+        89
+      ],
+      "allTwelve": 89,
+      "meanTurns": 9.6632,
+      "meanKills": 0.2739,
+      "meanBypassed": 1.9679,
+      "meanSwitches": 0,
+      "changedOrders": 0,
+      "threeOrMorePlans": 0,
+      "inCrisis": 7386,
+      "wonAfterCrisis": 236,
+      "plans": [
+        0,
+        0,
+        80675,
+        0,
+        0
+      ],
+      "uses": {
+        "march": 38210,
+        "sortie": 10028,
+        "rally": 3991,
+        "stand": 9991,
+        "burn": 6621,
+        "delay": 4255,
+        "cross": 15657,
+        "yield": 1727,
+        "counter": 5629,
+        "fire": 300,
+        "works": 167,
+        "scout": 25,
+        "pontoon": 23,
+        "reserve": 6,
+        "equip": 1,
+        "raid": 1
+      },
+      "commander": {
+        "Pursuer": {
+          "n": 2000,
+          "wins": 78
+        },
+        "Methodical": {
+          "n": 2000,
+          "wins": 453
+        },
+        "Manoeuvrist": {
+          "n": 2000,
+          "wins": 364
+        },
+        "Opportunist": {
+          "n": 2000,
+          "wins": 901
+        },
+        "Cautious": {
+          "n": 2000,
+          "wins": 670
+        }
+      },
+      "weather": {
+        "rain": {
+          "n": 3309,
+          "wins": 1430
+        },
+        "fog": {
+          "n": 3329,
+          "wins": 144
+        },
+        "dry": {
+          "n": 3362,
+          "wins": 892
+        }
+      },
+      "bridgeWidth": {
+        "2": {
+          "n": 4952,
+          "wins": 1178
+        },
+        "3": {
+          "n": 5048,
+          "wins": 1288
+        }
+      },
+      "train": {
+        "hospital": {
+          "n": 3335,
+          "wins": 843
+        },
+        "baggage": {
+          "n": 3298,
+          "wins": 851
+        },
+        "ordnance": {
+          "n": 3367,
+          "wins": 772
+        }
+      }
+    },
+    "Defence in depth": {
+      "wins": 5241,
+      "meanSaved": 6.3039,
+      "atBridge": 7171,
+      "pursuitDestroyed": 0,
+      "ends": {
+        "withdrawn": 7171,
+        "routed": 2488,
+        "overtaken": 341
+      },
+      "saves": [
+        3028,
+        0,
+        169,
+        223,
+        525,
+        334,
+        480,
+        372,
+        550,
+        497,
+        532,
+        895,
+        2395
+      ],
+      "allTwelve": 2395,
+      "meanTurns": 16.8618,
+      "meanKills": 0.6361,
+      "meanBypassed": 1.3495,
+      "meanSwitches": 0,
+      "changedOrders": 0,
+      "threeOrMorePlans": 0,
+      "inCrisis": 3537,
+      "wonAfterCrisis": 83,
+      "plans": [
+        0,
+        0,
+        0,
+        138812,
+        0
+      ],
+      "uses": {
+        "works": 21385,
+        "counter": 20150,
+        "yield": 3110,
+        "pontoon": 3477,
+        "sortie": 15189,
+        "delay": 10798,
+        "burn": 12287,
+        "stand": 19267,
+        "cross": 28133,
+        "equip": 9653,
+        "rally": 16332,
+        "march": 1927,
+        "fire": 1673,
+        "reserve": 4292,
+        "scout": 944,
+        "raid": 1
+      },
+      "commander": {
+        "Pursuer": {
+          "n": 2000,
+          "wins": 418
+        },
+        "Methodical": {
+          "n": 2000,
+          "wins": 1087
+        },
+        "Manoeuvrist": {
+          "n": 2000,
+          "wins": 951
+        },
+        "Opportunist": {
+          "n": 2000,
+          "wins": 1439
+        },
+        "Cautious": {
+          "n": 2000,
+          "wins": 1346
+        }
+      },
+      "weather": {
+        "rain": {
+          "n": 3309,
+          "wins": 2458
+        },
+        "fog": {
+          "n": 3329,
+          "wins": 824
+        },
+        "dry": {
+          "n": 3362,
+          "wins": 1959
+        }
+      },
+      "bridgeWidth": {
+        "2": {
+          "n": 4952,
+          "wins": 2437
+        },
+        "3": {
+          "n": 5048,
+          "wins": 2804
+        }
+      },
+      "train": {
+        "hospital": {
+          "n": 3335,
+          "wins": 1681
+        },
+        "baggage": {
+          "n": 3298,
+          "wins": 1853
+        },
+        "ordnance": {
+          "n": 3367,
+          "wins": 1707
+        }
+      }
+    },
+    "Counteroffensive": {
+      "wins": 2681,
+      "meanSaved": 3.4657,
+      "atBridge": 4586,
+      "pursuitDestroyed": 695,
+      "ends": {
+        "withdrawn": 5281,
+        "routed": 3803,
+        "overtaken": 916
+      },
+      "saves": [
+        5229,
+        0,
+        358,
+        333,
+        549,
+        267,
+        583,
+        292,
+        642,
+        361,
+        350,
+        448,
+        588
+      ],
+      "allTwelve": 588,
+      "meanTurns": 16.3622,
+      "meanKills": 3.162,
+      "meanBypassed": 1.6633,
+      "meanSwitches": 0,
+      "changedOrders": 0,
+      "threeOrMorePlans": 0,
+      "inCrisis": 5397,
+      "wonAfterCrisis": 121,
+      "plans": [
+        0,
+        0,
+        0,
+        0,
+        148809
+      ],
+      "uses": {
+        "counter": 70073,
+        "burn": 10889,
+        "delay": 10272,
+        "rally": 10238,
+        "stand": 21778,
+        "works": 4297,
+        "fire": 2277,
+        "raid": 17809,
+        "yield": 1271,
+        "cross": 12536,
+        "scout": 276,
+        "march": 1485,
+        "equip": 326,
+        "sortie": 95
+      },
+      "commander": {
+        "Pursuer": {
+          "n": 2000,
+          "wins": 155
+        },
+        "Methodical": {
+          "n": 2000,
+          "wins": 618
+        },
+        "Manoeuvrist": {
+          "n": 2000,
+          "wins": 451
+        },
+        "Opportunist": {
+          "n": 2000,
+          "wins": 822
+        },
+        "Cautious": {
+          "n": 2000,
+          "wins": 635
+        }
+      },
+      "weather": {
+        "rain": {
+          "n": 3309,
+          "wins": 1337
+        },
+        "fog": {
+          "n": 3329,
+          "wins": 279
+        },
+        "dry": {
+          "n": 3362,
+          "wins": 1065
+        }
+      },
+      "bridgeWidth": {
+        "2": {
+          "n": 4952,
+          "wins": 1123
+        },
+        "3": {
+          "n": 5048,
+          "wins": 1558
+        }
+      },
+      "train": {
+        "hospital": {
+          "n": 3335,
+          "wins": 718
+        },
+        "baggage": {
+          "n": 3298,
+          "wins": 1102
+        },
+        "ordnance": {
+          "n": 3367,
+          "wins": 861
+        }
+      }
+    },
+    "Adaptive": {
+      "wins": 7291,
+      "meanSaved": 8.006,
+      "atBridge": 8609,
+      "pursuitDestroyed": 2,
+      "ends": {
+        "withdrawn": 8611,
+        "routed": 1355,
+        "overtaken": 34
+      },
+      "saves": [
+        1438,
+        0,
+        47,
+        24,
+        400,
+        263,
+        537,
+        459,
+        1127,
+        1250,
+        953,
+        1276,
+        2226
+      ],
+      "allTwelve": 2226,
+      "meanTurns": 15.3173,
+      "meanKills": 0.72,
+      "meanBypassed": 1.1209,
+      "meanSwitches": 3.3886,
+      "changedOrders": 9729,
+      "threeOrMorePlans": 7935,
+      "inCrisis": 2338,
+      "wonAfterCrisis": 145,
+      "plans": [
+        26547,
+        28021,
+        17188,
+        31126,
+        12118
+      ],
+      "uses": {
+        "works": 13119,
+        "sortie": 13268,
+        "march": 21330,
+        "stand": 12031,
+        "yield": 2431,
+        "raid": 1227,
+        "cross": 37566,
+        "counter": 18680,
+        "burn": 15116,
+        "rally": 7511,
+        "scout": 1273,
+        "fire": 607,
+        "delay": 7154,
+        "equip": 805,
+        "reserve": 889,
+        "pontoon": 166
+      },
+      "commander": {
+        "Pursuer": {
+          "n": 2000,
+          "wins": 867
+        },
+        "Methodical": {
+          "n": 2000,
+          "wins": 1520
+        },
+        "Manoeuvrist": {
+          "n": 2000,
+          "wins": 1393
+        },
+        "Opportunist": {
+          "n": 2000,
+          "wins": 1752
+        },
+        "Cautious": {
+          "n": 2000,
+          "wins": 1759
+        }
+      },
+      "weather": {
+        "rain": {
+          "n": 3309,
+          "wins": 2967
+        },
+        "fog": {
+          "n": 3329,
+          "wins": 1623
+        },
+        "dry": {
+          "n": 3362,
+          "wins": 2701
+        }
+      },
+      "bridgeWidth": {
+        "2": {
+          "n": 4952,
+          "wins": 3349
+        },
+        "3": {
+          "n": 5048,
+          "wins": 3942
+        }
+      },
+      "train": {
+        "hospital": {
+          "n": 3335,
+          "wins": 2412
+        },
+        "baggage": {
+          "n": 3298,
+          "wins": 2444
+        },
+        "ordnance": {
+          "n": 3367,
+          "wins": 2435
+        }
+      }
+    },
+    "Opening locked": {
+      "wins": 5002,
+      "meanSaved": 5.7904,
+      "atBridge": 6824,
+      "pursuitDestroyed": 73,
+      "ends": {
+        "withdrawn": 6897,
+        "routed": 2885,
+        "overtaken": 218
+      },
+      "saves": [
+        3218,
+        0,
+        209,
+        205,
+        521,
+        366,
+        479,
+        476,
+        833,
+        671,
+        696,
+        824,
+        1502
+      ],
+      "allTwelve": 1502,
+      "meanTurns": 15.1631,
+      "meanKills": 0.806,
+      "meanBypassed": 1.4906,
+      "meanSwitches": 0,
+      "changedOrders": 0,
+      "threeOrMorePlans": 0,
+      "inCrisis": 4114,
+      "wonAfterCrisis": 125,
+      "plans": [
+        32370,
+        26206,
+        7012,
+        43838,
+        13264
+      ],
+      "uses": {
+        "works": 9849,
+        "counter": 19975,
+        "yield": 2429,
+        "pontoon": 1121,
+        "sortie": 14331,
+        "delay": 9825,
+        "burn": 14696,
+        "stand": 19682,
+        "cross": 27752,
+        "equip": 2792,
+        "rally": 11081,
+        "raid": 1420,
+        "fire": 1189,
+        "march": 12324,
+        "reserve": 1246,
+        "scout": 1919
+      },
+      "commander": {
+        "Pursuer": {
+          "n": 2000,
+          "wins": 432
+        },
+        "Methodical": {
+          "n": 2000,
+          "wins": 947
+        },
+        "Manoeuvrist": {
+          "n": 2000,
+          "wins": 927
+        },
+        "Opportunist": {
+          "n": 2000,
+          "wins": 1435
+        },
+        "Cautious": {
+          "n": 2000,
+          "wins": 1261
+        }
+      },
+      "weather": {
+        "rain": {
+          "n": 3309,
+          "wins": 2389
+        },
+        "fog": {
+          "n": 3329,
+          "wins": 781
+        },
+        "dry": {
+          "n": 3362,
+          "wins": 1832
+        }
+      },
+      "bridgeWidth": {
+        "2": {
+          "n": 4952,
+          "wins": 2308
+        },
+        "3": {
+          "n": 5048,
+          "wins": 2694
+        }
+      },
+      "train": {
+        "hospital": {
+          "n": 3335,
+          "wins": 1628
+        },
+        "baggage": {
+          "n": 3298,
+          "wins": 1722
+        },
+        "ordnance": {
+          "n": 3367,
+          "wins": 1652
+        }
+      }
+    },
+    "Generalist": {
+      "wins": 7792,
+      "meanSaved": 8.7045,
+      "atBridge": 9087,
+      "pursuitDestroyed": 0,
+      "ends": {
+        "withdrawn": 9087,
+        "routed": 887,
+        "overtaken": 26
+      },
+      "saves": [
+        967,
+        0,
+        39,
+        12,
+        308,
+        303,
+        579,
+        378,
+        1001,
+        1219,
+        993,
+        1257,
+        2944
+      ],
+      "allTwelve": 2944,
+      "meanTurns": 15.2947,
+      "meanKills": 0.6604,
+      "meanBypassed": 0.9322,
+      "meanSwitches": 0,
+      "changedOrders": 0,
+      "threeOrMorePlans": 0,
+      "inCrisis": 1830,
+      "wonAfterCrisis": 154,
+      "plans": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "uses": {
+        "burn": 12980,
+        "works": 15215,
+        "counter": 15286,
+        "delay": 10332,
+        "march": 25405,
+        "pontoon": 252,
+        "sortie": 11187,
+        "stand": 7081,
+        "cross": 40589,
+        "reserve": 1563,
+        "rally": 5985,
+        "yield": 3341,
+        "fire": 558,
+        "scout": 2286,
+        "equip": 221,
+        "raid": 666
+      },
+      "commander": {
+        "Pursuer": {
+          "n": 2000,
+          "wins": 1065
+        },
+        "Methodical": {
+          "n": 2000,
+          "wins": 1622
+        },
+        "Manoeuvrist": {
+          "n": 2000,
+          "wins": 1498
+        },
+        "Opportunist": {
+          "n": 2000,
+          "wins": 1826
+        },
+        "Cautious": {
+          "n": 2000,
+          "wins": 1781
+        }
+      },
+      "weather": {
+        "rain": {
+          "n": 3309,
+          "wins": 3060
+        },
+        "fog": {
+          "n": 3329,
+          "wins": 1884
+        },
+        "dry": {
+          "n": 3362,
+          "wins": 2848
+        }
+      },
+      "bridgeWidth": {
+        "2": {
+          "n": 4952,
+          "wins": 3515
+        },
+        "3": {
+          "n": 5048,
+          "wins": 4277
+        }
+      },
+      "train": {
+        "hospital": {
+          "n": 3335,
+          "wins": 2606
+        },
+        "baggage": {
+          "n": 3298,
+          "wins": 2596
+        },
+        "ordnance": {
+          "n": 3367,
+          "wins": 2590
+        }
+      }
+    }
+  },
+  "versus": {
+    "Fighting retreat": {
+      "n": 10000,
+      "both": 4008,
+      "adaptiveOnly": 3283,
+      "otherOnly": 100,
+      "neither": 2609,
+      "deltaPP": 31.83,
+      "approx95PP": [
+        30.8758,
+        32.7842
+      ]
+    },
+    "Scorched earth": {
+      "n": 10000,
+      "both": 4229,
+      "adaptiveOnly": 3062,
+      "otherOnly": 189,
+      "neither": 2520,
+      "deltaPP": 28.73,
+      "approx95PP": [
+        27.7646,
+        29.6954
+      ]
+    },
+    "Forced march": {
+      "n": 10000,
+      "both": 2422,
+      "adaptiveOnly": 4869,
+      "otherOnly": 44,
+      "neither": 2665,
+      "deltaPP": 48.25,
+      "approx95PP": [
+        47.2534,
+        49.2466
+      ]
+    },
+    "Defence in depth": {
+      "n": 10000,
+      "both": 5000,
+      "adaptiveOnly": 2291,
+      "otherOnly": 241,
+      "neither": 2468,
+      "deltaPP": 20.5,
+      "approx95PP": [
+        19.5993,
+        21.4007
+      ]
+    },
+    "Counteroffensive": {
+      "n": 10000,
+      "both": 2592,
+      "adaptiveOnly": 4699,
+      "otherOnly": 89,
+      "neither": 2620,
+      "deltaPP": 46.1,
+      "approx95PP": [
+        45.0885,
+        47.1115
+      ]
+    },
+    "Opening locked": {
+      "n": 10000,
+      "both": 4805,
+      "adaptiveOnly": 2486,
+      "otherOnly": 197,
+      "neither": 2512,
+      "deltaPP": 22.89,
+      "approx95PP": [
+        21.9792,
+        23.8008
+      ]
+    },
+    "Generalist": {
+      "n": 10000,
+      "both": 6773,
+      "adaptiveOnly": 518,
+      "otherOnly": 1019,
+      "neither": 1690,
+      "deltaPP": -5.01,
+      "approx95PP": [
+        -5.7721,
+        -4.2479
+      ]
+    }
+  },
+  "sensitivity": {
+    "upgrades": {
+      "n": 10000,
+      "both": 7229,
+      "adaptiveOnly": 62,
+      "otherOnly": 82,
+      "neither": 2627,
+      "deltaPP": -0.2,
+      "approx95PP": [
+        -0.4352,
+        0.0352
+      ]
+    },
+    "rally": {
+      "n": 10000,
+      "both": 6730,
+      "adaptiveOnly": 561,
+      "otherOnly": 328,
+      "neither": 2381,
+      "deltaPP": 2.33,
+      "approx95PP": [
+        1.7474,
+        2.9126
+      ]
+    },
+    "fortification": {
+      "n": 10000,
+      "both": 5957,
+      "adaptiveOnly": 1334,
+      "otherOnly": 320,
+      "neither": 2389,
+      "deltaPP": 10.14,
+      "approx95PP": [
+        9.368,
+        10.912
+      ]
+    },
+    "demolition": {
+      "n": 10000,
+      "both": 5903,
+      "adaptiveOnly": 1388,
+      "otherOnly": 361,
+      "neither": 2348,
+      "deltaPP": 10.27,
+      "approx95PP": [
+        9.4754,
+        11.0646
+      ]
+    },
+    "offensive": {
+      "n": 10000,
+      "both": 6352,
+      "adaptiveOnly": 939,
+      "otherOnly": 410,
+      "neither": 2299,
+      "deltaPP": 5.29,
+      "approx95PP": [
+        4.5776,
+        6.0024
+      ]
+    },
+    "transport": {
+      "n": 10000,
+      "both": 6520,
+      "adaptiveOnly": 771,
+      "otherOnly": 527,
+      "neither": 2182,
+      "deltaPP": 2.44,
+      "approx95PP": [
+        1.7354,
+        3.1446
+      ]
+    },
+    "pontoon": {
+      "n": 10000,
+      "both": 7252,
+      "adaptiveOnly": 39,
+      "otherOnly": 56,
+      "neither": 2653,
+      "deltaPP": -0.17,
+      "approx95PP": [
+        -0.361,
+        0.021
+      ]
+    },
+    "cavalry": {
+      "n": 10000,
+      "both": 7039,
+      "adaptiveOnly": 252,
+      "otherOnly": 231,
+      "neither": 2478,
+      "deltaPP": 0.21,
+      "approx95PP": [
+        -0.2208,
+        0.6408
+      ]
+    },
+    "reserve": {
+      "n": 10000,
+      "both": 7194,
+      "adaptiveOnly": 97,
+      "otherOnly": 76,
+      "neither": 2633,
+      "deltaPP": 0.21,
+      "approx95PP": [
+        -0.0478,
+        0.4678
+      ]
+    },
+    "sorties": {
+      "n": 10000,
+      "both": 6787,
+      "adaptiveOnly": 504,
+      "otherOnly": 451,
+      "neither": 2258,
+      "deltaPP": 0.53,
+      "approx95PP": [
+        -0.0756,
+        1.1356
+      ]
+    },
+    "withdrawal": {
+      "n": 10000,
+      "both": 7141,
+      "adaptiveOnly": 150,
+      "otherOnly": 180,
+      "neither": 2529,
+      "deltaPP": -0.3,
+      "approx95PP": [
+        -0.656,
+        0.056
+      ]
+    },
+    "straightOnly": {
+      "n": 10000,
+      "both": 6128,
+      "adaptiveOnly": 1163,
+      "otherOnly": 176,
+      "neither": 2533,
+      "deltaPP": 9.87,
+      "approx95PP": [
+        9.1793,
+        10.5607
+      ]
+    },
+    "detourOnly": {
+      "n": 10000,
+      "both": 6326,
+      "adaptiveOnly": 965,
+      "otherOnly": 747,
+      "neither": 1962,
+      "deltaPP": 2.18,
+      "approx95PP": [
+        1.3701,
+        2.9899
+      ]
+    }
+  },
+  "fixedWinCount": [
+    3464,
+    1513,
+    1250,
+    1303,
+    1358,
+    1112
+  ],
+  "exclusiveFixed": [
+    200,
+    401,
+    54,
+    703,
+    155
+  ],
+  "opening": [
+    2848,
+    2372,
+    832,
+    3111,
+    837
+  ],
+  "switches": [
+    [
+      0,
+      2125,
+      1782,
+      2262,
+      1042
+    ],
+    [
+      2043,
+      0,
+      1282,
+      3065,
+      1193
+    ],
+    [
+      1691,
+      799,
+      0,
+      1549,
+      590
+    ],
+    [
+      2175,
+      3279,
+      2872,
+      0,
+      1521
+    ],
+    [
+      1308,
+      1133,
+      892,
+      1283,
+      0
+    ]
+  ],
+  "adaptiveAloneVsFixed": 1191,
+  "adaptiveMissedFixedWin": 436,
+  "noneOfEight": 1569,
+  "byCommander": {
+    "Pursuer": {
+      "n": 2000,
+      "adaptiveOnly": 282,
+      "noWin": 795
+    },
+    "Methodical": {
+      "n": 2000,
+      "adaptiveOnly": 284,
+      "noWin": 187
+    },
+    "Manoeuvrist": {
+      "n": 2000,
+      "adaptiveOnly": 259,
+      "noWin": 386
+    },
+    "Opportunist": {
+      "n": 2000,
+      "adaptiveOnly": 153,
+      "noWin": 100
+    },
+    "Cautious": {
+      "n": 2000,
+      "adaptiveOnly": 213,
+      "noWin": 101
+    }
+  },
+  "examples": {
+    "adaptiveMiss": 12,
+    "adaptiveBeatsAllFixed": 17,
+    "recovery": 20,
+    "uniqueWin": 20,
+    "noWinner": 31,
+    "switchingBackfires": 103
+  }
+}

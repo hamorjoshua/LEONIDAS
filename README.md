@@ -10,3 +10,7 @@ Plan a move on the board. The eye opens the full forecast. The arrow button reso
 ## Interface
 
 The planner in `src/play.js` selects complete actions from `legalActions`. The interface uses `simulateAction` for previews and commits that same result. The existing save key, rules and offline update flow are preserved. The fonts and icons are bundled locally. See `public/NOTICE.txt` for licenses.
+
+## In Good Order campaign study
+
+[Read the 10,000-campaign results](sim/REPORT.md) or [inspect the rules and reproduce the study](sim/README.md). The command-line simulator runs independently of the browser game. Use `npm run trials` to regenerate the paired campaigns and `node sim/replay.js 54001 5` to inspect an adaptive retreat.
