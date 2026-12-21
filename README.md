@@ -4,7 +4,11 @@ A fighting retreat for one player. Lead twelve regiments over three roads, cross
 
 ## Play
 
-Start on the ridge in campaign 638. The two roads show their travel cost and what they deliver on completion. The direct road brings guns. The detour recovers one scattered regiment. Compare the incoming attack with the strength in your rear guard, select a regiment or order and open **Forecast**. Only **Issue order** spends the turn. The first committed order locks that road until the next junction.
+In campaign 638, start on the ridge and retreat **down the map**. Red forces approach from the top. Numbered blue regiments protect the column and its wagon. Each gold dot under a regiment represents one point of strength. The bridge at the bottom is your destination.
+
+Tap a road or its sign to plan a route. The direct road delivers guns. A detour can bring a scattered regiment back. Try a few orders and watch the rear guard, enemy strength and gold movement arrow change. Open **Forecast** for exact consequences. On phones, **All orders** opens the full list alongside the rear guard.
+
+Only **Issue order** spends a turn. Your choice of road then holds until the next junction, where the map zooms in on the next pair of roads. At the river, green counters show who will cross on the bridge or ferry. Regiments on the far bank are already safe.
 
 - **Campaign** opens the itinerary, seed picker, verified random campaigns, replay and recent results. The turn counter opens the itinerary directly.
 - **Army roll** lists all twelve regiments and their assignments. The shape on each card matches its place in the marching column.

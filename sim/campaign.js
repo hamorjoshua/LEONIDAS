@@ -256,7 +256,14 @@ export function applyOrder(s, f, a, log) {
   if (killed) t.foes.splice(t.foes.indexOf(f.id),1);
   else moveToBack(t,f.id);
   let need = force - blocks;
+  // Snapshot the line before defenders rotate out. The map uses the same
+  // assignments, tools, counterattack and battery effects as resolution.
+  if (log) log.contact={attack:Math.max(0,need),line:t.ready.slice(),defence:value(t,t.ready)};
   if (s.reserve >= 0 && need > value(t,t.ready)) {
+    if (log) {
+      log.contact.line.push(s.reserve);
+      log.contact.defence+=t.strength[s.reserve];
+    }
     need -= t.strength[s.reserve]; engaged.push(s.reserve); t.reserve = -1;
   }
   while (need > 0 && t.ready.length) {

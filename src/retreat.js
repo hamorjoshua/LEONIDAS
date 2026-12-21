@@ -1,9 +1,11 @@
 import './retreat.css';
+import './atlas.css';
+import {attachAtlas,animateOrder} from './atlas.js';
 import {guardEdges} from './scroll-guard.js';
 import {won,legalOrders,step} from '../sim/campaign.js';
 import {adaptive,choose} from '../sim/players.js';
 import {draft,restore,commit,record,randomSeed,validSeed,nameOf,jobs,endTitle} from './retreat-model.js';
-import {mast,board,button} from './retreat-board.js';
+import {mast,board,button,operations,guard,resources} from './retreat-board.js';
 import {ico} from './insignia.js';
 import {army,dossier,pursuit,overview,prediction,recommendation,journal,campaigns,guide} from './retreat-panels.js';
 
@@ -14,6 +16,7 @@ $('#mast').innerHTML=mast;
 $('#close').innerHTML=ico('x');
 const key='leonidas.in-good-order.v2';
 let game,history=[],p,proposal,pending,focusBefore;
+let resolving=false;
 function notice(message) {
   $('#notice').hidden=false;
   $('#notice').textContent=message;
@@ -57,9 +60,10 @@ function render(requested,announce='') {
   const scroll=main.querySelector('.column')?.scrollLeft??0;
   p=draft(game.s,requested);
   main.innerHTML=board(game,p);
+  attachAtlas(main,p,game.journal,dispatch);
   if (requested && main.querySelector('.column')) main.querySelector('.column').scrollLeft=scroll;
   if (keyboard && old.dataset.do) {
-    const target=Array.from(main.querySelectorAll('button')).find(b=>b.dataset.do===old.dataset.do &&
+    const target=Array.from(main.querySelectorAll('button')).find(b=>b.getClientRects().length&&b.dataset.do===old.dataset.do &&
       b.dataset.op===old.dataset.op && b.dataset.n===old.dataset.n);
     target?.focus({preventScroll:true});
   }
@@ -68,10 +72,6 @@ function render(requested,announce='') {
 function select(a) {
   close();
   render(a);
-  const end=main.querySelector('.commit');
-  if (end && end.getBoundingClientRect().bottom>scroller.getBoundingClientRect().bottom-8) {
-    end.scrollIntoView({block:'end',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
-  }
 }
 function start(seed) {
   if (!validSeed(seed)) return;
@@ -96,12 +96,18 @@ function issue() {
   const report='Turn '+entry.turn+'. '+jobs[entry.order.op]+'. '+entry.outcome+'. '+entry.advance+'. '+entry.events.join('. ');
   save();
   close();
-  render(null,report);
-  if (matchMedia('(max-width:930px)').matches && !game.s.result && game.s.leg===entry.leg) {
-    main.querySelector('.metrics').scrollIntoView({block:'start'});
-  } else scroller.scrollTop=0;
-  main.classList.remove('issued');
-  requestAnimationFrame(()=>main.classList.add('issued'));
+  resolving=true;
+  scroller.scrollTop=0;
+  main.classList.add('resolving');
+  main.setAttribute('aria-busy','true');
+  animateOrder(()=>{
+    resolving=false;
+    main.classList.remove('resolving');
+    main.removeAttribute('aria-busy');
+    render(null,report);
+    main.classList.remove('issued');
+    requestAnimationFrame(()=>main.classList.add('issued'));
+  });
 }
 function confirmOrder() {
   const {a,s,next,outcome,events,advance}=p;
@@ -118,10 +124,14 @@ function confirmOrder() {
 document.addEventListener('click',e=>{
   const el=e.target.closest('button[data-do]');
   if (!el) return;
-  const {do:action,op}=el.dataset;
-  const n=Number(el.dataset.n), s=game.s;
+  dispatch(el.dataset.do,Number(el.dataset.n),el.dataset.op);
+});
+function dispatch(action,n,op){
+  if(resolving)return;
+  const s=game.s;
   switch(action) {
     case 'close': return close();
+    case 'orders': return show('All orders',operations(p)+guard(p)+resources(s)+button('advice','Staff advice','quill','link'));
     case 'route': return render({...p.a,route:n});
     case 'operation': return select(p.legal.find(x=>x.op===op && x.target===p.a.target && x.unit===p.a.unit)??
       (s.leg===3?p.legal.find(x=>x.op===op && x.target===p.a.target):null)??p.legal.find(x=>x.op===op));
@@ -149,7 +159,7 @@ document.addEventListener('click',e=>{
     case 'new': return requestStart(randomSeed(s.map.seed));
     case 'confirmStart': return start(pending);
   }
-});
+}
 modal.addEventListener('click',e=>{
   if (e.target!==modal) return;
   const r=modal.getBoundingClientRect();

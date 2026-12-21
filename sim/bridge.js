@@ -43,6 +43,7 @@ export function crossRiver(s,t,a,f,log,finish) {
     if (log) log.ferry=id;
   }
   if (a.op==='last') {
+    if (log) log.contact={attack:0,line:[],defence:0};
     // The demolition party has first call on the final crossing.
     t.safe.push(...t.ready.splice(0,a.target));
     return finish(t,'withdrawn');
@@ -52,6 +53,8 @@ export function crossRiver(s,t,a,f,log,finish) {
   if (isolate) t.ready.splice(t.ready.indexOf(a.unit),1);
   t.ready.sort((i,j)=>s.strength[i]-s.strength[j]);
   t.safe.push(...t.ready.splice(0,a.target));
+  if (log) log.contact={attack:0,line:t.ready.slice(),
+    defence:t.ready.reduce((v,id)=>v+t.strength[id],0)};
 
   if (wiring) {
     t.party=a.unit;
@@ -66,6 +69,7 @@ export function crossRiver(s,t,a,f,log,finish) {
     // A pre-fitted kit leaves a covering section in position while the
     // demolition party wires the charges.
     need=f.power-Number(wiring && Boolean(s.tools & (1<<a.unit)));
+    if (log) log.contact.attack=need;
     while (need>0 && t.ready.length) {
       const i=t.ready.pop();
       need-=t.strength[i];
@@ -75,7 +79,10 @@ export function crossRiver(s,t,a,f,log,finish) {
     if (wiring && need>0 && need<=2 && t.guns>0) {
       t.guns--;
       need=0;
-      if (log) log.support=true;
+      if (log) {
+        log.support=true;
+        log.contact.attack=log.contact.defence;
+      }
     }
   }
   if (isolate) t.ready.unshift(a.unit);
