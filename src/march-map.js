@@ -1,22 +1,19 @@
 // Coordinates are in a 390-point field book. Y always increases in the
-// direction of retreat. The current road is enlarged at each new junction.
+// direction of retreat. Keep each junction anchored to the same sheet.
 import {queue,roadNames,foes,ordinal,jobs,roadOrdinal} from './retreat-model.js';
-import {skilled} from '../sim/bridge.js';
 
 export const WIDTH=390, HEIGHT=514, FORK=151;
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(n,hi));
 export const center=194;
 export const riverY=484;
-const levels=[[FORK,253,356,456],[FORK,304,456],[FORK,456]];
-export const signPosition=leg=>leg<3?(FORK+levels[leg][1])*50/HEIGHT:0;
-export function roadsFor(map,leg) {
-  if (leg===3) return [];
-  const ys=levels[leg];
-  return map.roads.slice(leg).map((pair,i)=>pair.map(({type},lane)=>{
-    const start=ys[i], end=ys[i+1];
-    const bias=Math.sin(map.seed*2.013+(leg+i)*3.123+lane*59);
+const levels=[FORK,253,356,456];
+export const signPosition=leg=>leg<3?(levels[leg]+levels[leg+1])*50/HEIGHT:0;
+export function roadsFor(map,leg=0) {
+  return map.roads.slice(leg).map((pair,index)=>pair.map(({type},lane)=>{
+    const i=index+leg,start=levels[i],end=levels[i+1];
+    const bias=Math.sin(map.seed*2.013+i*3.123+lane*59);
     const direction=lane?1:-1;
-    const sweep=(i===0?89:111+i*9)+bias*4;
+    const sweep=89+i*1.5+bias*3;
     const at=t=>{
       t=clamp(t,0,1);
       if(t===0||t===1)return [center,t?end:start];
@@ -37,13 +34,38 @@ export function movement(p,journal=[]) {
   const total=(entry?.remaining??s.map.loads[s.leg])+s.map.roads[s.leg][f.route].extra;
   const remaining=s.left+f.extra;
   const from=total>0?clamp(1-remaining/total,0,1):1;
-  const to=total>0?clamp(from+log.advance/total,from,1):1;
+  const to=remaining<=log.advance?1:clamp(from+log.advance/total,from,1);
   return {from,to,remaining,total};
 }
-export function columnPoint(way,progress,behind=0) {
+export function columnPoint(way,progress,behind=0,incoming) {
   const y=way.start+progress*(way.end-way.start)-behind;
-  if (y<way.start) return [center,y];
-  return way.at((y-way.start)/(way.end-way.start));
+  const path=y<way.start?incoming:way;
+  if (!path||y<path.start) return [center,y];
+  return path.at((y-path.start)/(path.end-path.start));
+}
+
+// A single trail from the march's start, including the currently previewed
+// fork. Rebuild it from committed orders, including after resuming a save.
+export function marchTrail(paths,p,journal) {
+  return paths.slice(0,p.s.leg+1).map((pair,i)=>{
+    const lane=i===p.s.leg?p.f.route:journal.find(e=>e.leg===i).order.route;
+    return pair[lane];
+  });
+}
+
+export function roadTap(paths,s,x,y) {
+  for (const [leg,pair] of paths.entries()) {
+    if(y<pair[0].start+3||y>pair[0].end-3)continue;
+    if (Math.abs(y-(pair[0].start+pair[0].end)/2)<15&&
+        (Math.abs(x-55)<36||Math.abs(x-334)<36)) {
+      return leg===s.leg&&s.route<0?{action:'route',n:Number(x>center)}:{action:'overview'};
+    }
+    const distance=pair.map(t=>Math.min(...t.path.map(([a,b])=>Math.hypot(x-a,y-b))));
+    if(Math.min(...distance)>26)return null;
+    if(leg!==s.leg||s.route>=0)return {action:'overview'};
+    return {action:'route',n:distance[0]<distance[1]?0:1};
+  }
+  return null;
 }
 
 export function situation(p) {
@@ -65,14 +87,9 @@ export function situation(p) {
   const detached=onDuty.map(t=>ordinal(t.id+1)+' '+jobs[t.op]);
   const casualties=losses.concat(dispersed);
   const threat=free?'Unopposed':foes[f.kind]+' '+attack;
-  // When the back of the queue is empty, the pontoon adds one place at
-  // the head. The engine counts its passenger in the same rescue list.
-  const width=a.op==='last'?1+Number(skilled(s,a.unit)):
-    s.map.bridgeWidth-Number(a.op==='light'&&!log.trained);
-  const ferry=log.ferry??(onRiver&&s.pontoon&&rescued.length>width?rescued.at(-1):undefined);
-  const span=onRiver?rescued.filter(i=>i!==ferry):[];
+  const {span=[],ferry}=p.wave??{};
   const name=onRiver?'River crossing':roadNames[f.type]+' · '+(s.left+f.extra)+' sections left';
-  const summary=[name,threat,'Rear guard '+defence,'Column '+waiting.length,
+  const summary=[name,threat,'Rear guard '+defence,'Column '+waiting.length,...(onRiver?[p.wave.split]:[]),
     ...detached,s.scattered.length+' scattered',s.safe.length+' safe',p.outcome,p.advance].join('. ');
   return {line,figures,slots,attack,defence,free,waiting,onDuty,casualties,threat,ferry,span,summary};
 }

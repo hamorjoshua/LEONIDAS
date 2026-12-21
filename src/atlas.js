@@ -1,6 +1,6 @@
-import {WIDTH,HEIGHT,center,roadsFor,columnPoint,movement,situation} from './march-map.js';
+import {WIDTH,HEIGHT,center,riverY,roadsFor,columnPoint,movement,situation,marchTrail,roadTap} from './march-map.js';
 import {brushes,ready} from './field-art.js';
-import {ordinal,jobs,roadNames} from './retreat-model.js';
+import {ordinal,jobs,roadNames,roadOrdinal} from './retreat-model.js';
 import {rear,opponent} from './miniatures.js';
 
 const blue='#072b5d',red='#910f0a',green='#174f38',amber='#784119';
@@ -19,10 +19,9 @@ function regiment(b,hits,s,id,x,y,size,front=false,opacity=1){
   hits.push({action:'unit',n:id,x,y:y-size*.45,w:size*.28,h:size*.47});
 }
 
-function contact(b,p,v,k,hits,x,y){
+function contact(b,p,v,k,hits,x,y,ex=center){
   const {s,f,a}=p;
   const ey=y-46+Math.sin(k*Math.PI)*6;
-  const ex=mix(x,center,.5);
   if(v.free){
     caption(b,hits,'pursuit',center,ey-23,a.op==='last'?'Last wave':'Unopposed',green);
   }else{
@@ -54,38 +53,44 @@ function contact(b,p,v,k,hits,x,y){
 
 function trace(b,way,advance,progress){
   const part=(a,z)=>Array.from({length:75},(_,i)=>way.at(mix(a,z,i/74)));
-  if(progress)b.line(part(0,progress),'#96453596',1.6);
-  b.line(part(progress,advance.to),'#b1160a',2.8);
+  if(progress)b.line(part(0,progress),'#954533',2.1);
+  if(advance.to>progress)b.line(part(progress,advance.to),'#b1160a',2.8);
   for(let i=1;i<advance.total;i++){
     if(i/advance.total<=progress)continue;
     const [x,y]=way.at(i/advance.total);
     b.oval(x,y,1.3,1.3,i/advance.total<=advance.to?'#fff2ad':'#8b6539');
   }
-  const [x,y]=way.at(advance.to),[u,v]=way.at(Math.max(0,advance.to-.018));
+  if(advance.to<=progress)return;
+  const [x,y]=way.at(advance.to),[u,v]=way.at(Math.max(0,advance.to-.04));
   b.local(x,y,Math.atan2(y-v,x-u),()=>{
+    // The arrow must stop at the junction instead of pointing up the other lane.
+    if(advance.to===1)return b.shape([[0,0],[-16,-6],[-13,0],[-16,6]],'#ffcb49','#693510',1.4);
     b.shape([[9,0],[-7,-6],[-4,0],[-7,6]],'#fcc13f','#693510',1.6);
     b.shape([[7,0],[-6,-5],[-4,0]],'#fff5a4');
     b.shape([[7,0],[-6,5],[-4,0]],'#c66d07');
   });
 }
-function retreat(b,paths,p,v,advance,k,hits,demolished){
-  const {s,a,f}=p,way=paths[0][f.route];
+function retreat(b,paths,trail,p,v,advance,k,hits,demolished){
+  const {s,a,f}=p,way=trail.at(-1),incoming=trail.at(-2);
   const progress=mix(advance.from,advance.to,stepAt(k,.08,1));
   const [x,y]=columnPoint(way,progress);
-  const [gx,gy]=columnPoint(way,progress,50);
+  const [gx,gy]=columnPoint(way,progress,50,incoming);
+  const [ex]=columnPoint(way,progress,96,incoming);
   const dir=f.route?-1:1;
+  for(const previous of trail.slice(0,-1))b.line(previous.path,'#954533',2.1);
   trace(b,way,advance,progress);
-  if(s.route>=0){
-    paths[0].forEach(t=>{
-      const side=t.lane?1:-1;
-      b.text(roadNames[t.type],center+side*144,(t.start+t.end)/2,14);
-    });
+  for(const [i,pair] of paths.entries()){
+    if(i===s.leg&&s.route<0&&!k)continue;
+    for(const t of pair){
+      const label=roadOrdinal[i]+' · '+roadNames[t.type];
+      b.text(label,t.lane?334:55,(t.start+t.end)/2,12.5);
+    }
   }
   if(s.pontoon)b.terrain(13,245,494,34);
-  hits.push({action:'overview',x:center,y:484,w:50,h:29});
-  if(demolished)b.terrain(15,center,24,27);
+  hits.push({action:'overview',x:center,y:riverY,w:50,h:29});
+  if(demolished)b.terrain(15,center,gy>157?93:24,27);
   // Keep the plaques facing the player even when the line rounds a bend.
-  contact(b,p,v,k,hits,clamp(gx,133,257),gy);
+  contact(b,p,v,k,hits,clamp(gx,133,257),gy,clamp(ex,129,259));
   const detached=v.onDuty;
   if(detached.length){
     const first=detached.find(t=>t.id===a.unit)??detached[0];
@@ -97,8 +102,7 @@ function retreat(b,paths,p,v,advance,k,hits,demolished){
   if(v.waiting.length)regiment(b,hits,s,v.waiting[0],x-21,y-3,37,true);
   b.soldier(13,x,y,47);
   if(v.waiting.length>1)regiment(b,hits,s,v.waiting.at(-1),x+21,y-3,37,true);
-  const side=progress===0?1:dir;
-  caption(b,hits,'army',x+side*66,y-22,'Column '+v.waiting.length,v.casualties.length?amber:blue);
+  caption(b,hits,'army',x+dir*66,y-22,'Column '+v.waiting.length,v.casualties.length?amber:blue);
   hits.push({action:'army',x,y:y-20,w:39,h:22});
 }
 
@@ -124,32 +128,42 @@ function crossing(b,p,v,k,hits){
   }
   if(!broken)b.terrain(14,249,243,33);
   if(s.pontoon){
-    const fy=mix(257,356,stepAt(k,.04,.8));
+    const fy=v.ferry===undefined?257:mix(257,356,stepAt(k,.04,.8));
     b.terrain(13,90,fy,62);
     if(v.ferry!==undefined)regiment(b,hits,s,v.ferry,90,fy-14,32,true);
     caption(b,hits,'army',90,fy+12,v.ferry===undefined?'Ferry':ordinal(v.ferry+1)+' · Ferry',green);
   }
-  const label=broken?'Span destroyed':lit?'Fuse '+(final?'burning':'ready'):s.map.bridgeWidth+' places';
+  const label=broken?'Span destroyed':lit?'Fuse '+(final?'burning':'ready'):'Bridge '+v.span.length+'/'+p.wave.capacity;
   caption(b,hits,'overview',297,287,label,lit?red:blue);
   const wave=v.span;
   wave.forEach((id,i)=>{
     const t=stepAt(k,.055*i,.72+.04*i);
     regiment(b,hits,s,id,center+offset(i,wave.length,22),mix(213,400,t),41,true);
   });
-  if(!k&&wave.length)caption(b,hits,'forecast',center,162,'Crossing '+wave.length,green);
+  if(!k&&wave.length)caption(b,hits,'forecast',center,162,'On bridge '+wave.length,green);
   s.safe.forEach((id,i)=>{
     const row=Math.floor(i/6);
     regiment(b,hits,s,id,center+offset(i%6,Math.min(6,s.safe.length-row*6),29),443+row*36,36,true);
   });
   caption(b,hits,'army',center,496,s.safe.length+' safe  ·  7 required',s.safe.length>=7?green:blue);
 }
-let painting;
-let instance;
-function resize(canvas,w) {
-  const factor=clamp(window.devicePixelRatio||1,2,3);
-  canvas.width=Math.round(w*factor);
-  canvas.height=Math.round(canvas.width*HEIGHT/WIDTH);
+
+// Keep two backing stores for the life of the board. A preview only moves
+// figures, so it must not allocate or repaint another full-size paper map.
+let surfaces,instance;
+function makeCanvas(name){
+  const canvas=document.createElement('canvas');
+  canvas.className=name;
+  return canvas;
+}
+function resize(canvas,width) {
+  const height=Math.round(width*HEIGHT/WIDTH);
+  if(canvas.width!==width||canvas.height!==height){
+    canvas.width=width;
+    canvas.height=height;
+  }
   const c=canvas.getContext('2d');
+  if(!c||c.isContextLost?.())return null;
   c.setTransform(canvas.width/WIDTH,0,0,canvas.height/HEIGHT,0,0);
   return c;
 }
@@ -157,59 +171,89 @@ function resize(canvas,w) {
 export function attachAtlas(main,p,journal,choose) {
   instance?.stop();
   instance=null;
-  const canvas=main.querySelector('.atlas-troops');
-  if(!canvas||!p)return;
-  const {s}=p,paths=roadsFor(s.map,s.leg);
+  const sheet=main.querySelector('.atlas .sheet');
+  if(!sheet||!p){
+    if(surfaces){
+      surfaces.canvas.width=surfaces.backdrop.width=0;
+      surfaces=null;
+    }
+    return;
+  }
+  surfaces??={canvas:makeCanvas('atlas-troops'),backdrop:makeCanvas('atlas-paper')};
+  const {canvas,backdrop}=surfaces;
+  sheet.append(backdrop,canvas);
+  const {s}=p;
+  const paths=s.leg===3?[]:roadsFor(s.map);
+  const trail=paths.length?marchTrail(paths,p,journal):[];
   const advance=movement(p,journal);
   const demolished=journal.at(-1)?.order.op==='burn';
   const v=situation(p);
-  const backdrop=main.querySelector('.atlas-paper');
   const hits=[];
-  let loaded=false,brushesNow,elapsed=0,width=0,frame,active=true;
+  let loaded=false,brushesNow,ctx,elapsed=0,frame,active=true;
   function draw(k){
     elapsed=k;
     hits.length=0;
     if(!brushesNow)return;
-    canvas.getContext('2d').clearRect(0,0,WIDTH,HEIGHT);
-    if(paths.length)retreat(brushesNow,paths,p,v,advance,k,hits,demolished);
+    ctx.clearRect(0,0,WIDTH,HEIGHT);
+    if(paths.length)retreat(brushesNow,paths,trail,p,v,advance,k,hits,demolished);
     else crossing(brushesNow,p,v,k,hits);
   }
-  function layout(){
-    const w=canvas.getBoundingClientRect().width;
-    if(!w||!active||!loaded)return;
-    width=w;
-    const key=[s.map.seed,s.leg,w,window.devicePixelRatio].join(':');
-    if(painting?.image===backdrop&&painting.key===key)return;
-    const c=resize(backdrop,w);
-    if(painting?.key===key)c.drawImage(painting.image,0,0,WIDTH,HEIGHT);
-    else{
-      brushes(c,s.map.seed+s.leg*7829).landscape(paths,s.map.weather);
-      painting={key,image:backdrop};
-    }
-    brushesNow=brushes(resize(canvas,w));
-    draw(elapsed);
+  function failed(){
+    brushesNow=null;
+    sheet.parentElement.classList.add('art-error');
   }
-  canvas.addEventListener('click',event=>{
+  function layout(){
+    if(!active||!loaded)return;
+    const width=Math.round(sheet.getBoundingClientRect().width*clamp(window.devicePixelRatio||1,2,3));
+    if(!width)return;
+    const key=[s.map.seed,paths.length,width].join(':');
+    if(!brushesNow||surfaces.key!==key){
+      const c=resize(backdrop,width);
+      ctx=resize(canvas,width);
+      if(!c||!ctx)return failed();
+      if(surfaces.key!==key){
+        brushes(c,s.map.seed).landscape(paths,s.map.weather);
+        surfaces.key=key;
+      }
+      brushesNow=brushes(ctx);
+      sheet.parentElement.classList.remove('art-error');
+      draw(elapsed);
+    }
+  }
+  function restoreCanvas(){
+    surfaces.key=null;
+    layout();
+  }
+  function tap(event){
     if(!active||elapsed)return;
     const r=canvas.getBoundingClientRect();
     const x=(event.clientX-r.left)*WIDTH/r.width,y=(event.clientY-r.top)*HEIGHT/r.height;
-    if(paths.length&&s.route<0&&y>paths[0][0].start+6&&y<paths[0][0].end-4){
-      const distances=paths[0].map(t=>Math.min(...t.path.map(([a,b])=>Math.hypot(x-a,y-b))));
-      if(Math.min(...distances)<30)return choose('route',distances[0]<distances[1]?0:1);
-    }
-    // A label wins over the larger surrounding group hit area.
+    // Soldiers and plaques sit above the roads. Tapping one should never
+    // silently switch lanes when a fork is behind it.
     const hit=hits.filter(t=>Math.abs(t.x-x)<=t.w&&Math.abs(t.y-y)<=t.h)
-      .sort((a,b)=>a.w*a.h-b.w*b.h)[0];
+      .sort((a,b)=>a.w*a.h-b.w*b.h)[0]??roadTap(paths,s,x,y);
     if(hit)choose(hit.action,hit.n);
-  });
-  const observer=new ResizeObserver(()=>{
-    if(canvas.getBoundingClientRect().width!==width)layout();
-  });
-  observer.observe(canvas);
-  ready.then(()=>{loaded=true;layout()},()=>{if(active)canvas.parentElement.classList.add("art-error")});
+  }
+  canvas.addEventListener('click',tap);
+  for(const layer of [canvas,backdrop]){
+    layer.addEventListener('contextlost',failed);
+    layer.addEventListener('contextrestored',restoreCanvas);
+  }
+  const observer=new ResizeObserver(layout);
+  observer.observe(sheet);
+  ready.then(()=>{loaded=true;layout()},()=>{if(active)failed()});
   document.fonts.ready.then(()=>{if(active)draw(elapsed)});
   instance={
-    stop(){active=false;observer.disconnect();cancelAnimationFrame(frame)},
+    stop(){
+      active=false;
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      canvas.removeEventListener('click',tap);
+      for(const layer of [canvas,backdrop]){
+        layer.removeEventListener('contextlost',failed);
+        layer.removeEventListener('contextrestored',restoreCanvas);
+      }
+    },
     animate(finish){
       const start=performance.now();
       const duration=paths.length?540:p.a.op==='last'?1120:760;

@@ -1,7 +1,6 @@
-// Both maps use the same printed sheet and the same set of loose pieces.
+// The march and river close-up share the printed paper and loose pieces.
 // A miniature is anchored at the centre of its base, in field-book points.
 import {WIDTH,HEIGHT,center,riverY} from './march-map.js';
-import {roadNames} from './retreat-model.js';
 
 const stock='#f9e4c7',ink='#3b3e43';
 const landAspect=[.55,.76,.73,.76,1,.82,.71,1,.77,1,1,.4,.57,1,1,1];
@@ -187,56 +186,38 @@ export function brushes(c,initialSeed=638) {
           const mid=(start+end)/2,dir=lane?-1:1;
           const edge=lane?WIDTH:0;
           const x=n=>edge+dir*n;
-          if(type==='ridge')hills(x(i?0:7),mid-5,i?67:85,i?79:126,lane);
+          if(type==='ridge')hills(x(i?0:7),mid-5,i?82:85,i?79:126,lane);
           if(type==='ford'||type==='causeway')stream(way);
           if(type==='causeway')place([12,way.at(.5)[0],mid+20,41]);
-          // A sign occupies the outer margin of the first pair. The other
-          // districts sit inside the road loops, leaving the roads passable.
-          const u=i?124:57,v=i?mid+11:start+6;
+          // Every pair needs the outer strip around its midpoint clear
+          // for its two signs. The landscape stays put through the march.
+          const u=i?158:57,v=i?mid+12:start+6;
           if(type==='village'){
-            place([4,x(u+27),v-3,30],[i?6:5,x(u-7),v,i?50:60]);
-            if(i)place([4,x(u+56),v-1,26]);
+            place([4,x(u+22),v-3,i?24:29],[i?6:5,x(u-5),v,i?41:60]);
+            if(i)place([4,x(48),end-9,31],[11,x(22),end-10,32]);
             else place([11,x(23),v-11,33],[11,x(17),v-1,27]);
           }
           if(type==='orchard'){
-            for(let row=0;row<2;row++)for(let col=0;col<4;col++)
-              place([2,x(u-26+col*19+row*3),v-21+row*21,23]);
+            for(let row=0;row<2;row++)for(let col=0;col<(i?3:4);col++)
+              place([2,x(u-(i?15:25)+col*18+row*3),v-18+row*20,i?20:22]);
           }
           if(type==='plain'){
-            place([8,x(u-14),v-5,25],[8,x(u+6),v,23],[8,x(u+24),v-6,26],
-              [7,x(i?36:49),i?end-13:mid+46,38]);
+            place([8,x(u-15),v-5,23],[8,x(u+3),v,23],[8,x(u+21),v-6,24],
+              [7,x(43),end-7,37]);
           }
           if(type==='ridge'||type==='causeway'||type==='ford'){
-            place([type==='ridge'?0:3,x(i?39:64),v,35],[0,x(26),v-4,29]);
-            if(i)place([1,x(152),v+9,25]);
+            place([type==='ridge'?0:3,x(i?52:64),start+17,32],[0,x(26),start+11,28]);
+            if(i)place([1,x(173),v+7,25],[0,x(150),mid+2,30]);
           }
-          if(i){
-            clump(x(32),mid+range(-5,7),31);
-            if(type==='orchard'||type==='village')place([0,x(47),mid-17,30]);
-          }
-          else {
-            if(type!=='plain'||end-start>148)clump(x(35),end+1,30);
-            if(end-start<130&&(type==='village'||type==='ridge'))place([1,x(62),end+11,29]);
-            if(end-start>148){
-              if(type!=='plain'){
-                place([1,x(56),mid+36,29]);
-                if(end-start>200)place([10,x(50),mid+57,49]);
-              }
-              if(end-start>200)place([8,x(28),mid-46,30],[8,x(53),mid-39,31]);
-            }
+          if(type!=='plain'&&!(i&&type==='village')){
+            clump(x(35),end-1,29);
+            if(type==='orchard'||type==='village'||type==='ridge')place([1,x(62),end+6,27]);
           }
         }
       }
       const mid=(paths[0][0].end+paths[0][0].start)/2;
-      place([1,189,mid+4,32],[1,213,mid+13,35],[9,176,mid+26,46]);
-      if(paths.length===3)place([1,140,mid+22,28]);
-      if(paths.length===1){
-        clump(191,222,35);
-        place([4,174,395,34],[7,209,404,37],[8,169,421,27],[10,204,433,41]);
-      }
-      if(paths.length===3){
-        place([9,342,362,37],[10,76,461,39],[0,367,438,29],[1,57,348,25],[1,315,357,22]);
-      }
+      place([1,189,mid+4,32],[1,213,mid+13,35],[9,180,mid+22,42],[1,151,mid+14,25]);
+      place([9,318,367,36],[10,79,462,38],[0,368,440,26],[1,76,351,25]);
       river(riverY,24);
       roads(paths);
       place([3,111,491,39],[3,292,483,38],[1,45,477,30],[1,346,468,31],[12,center,513,60]);
@@ -250,9 +231,6 @@ export function brushes(c,initialSeed=638) {
         [8,336,481,29],[8,315,491,33],[1,62,493,42],[1,36,477,38]);
     }
     decor.sort((a,b)=>a[2]-b[2]).forEach(piece=>terrain(...piece));
-    paths.slice(1).flat().forEach(way=>{
-      text(roadNames[way.type],way.lane?259:131,(way.start+way.end)/2+26,13);
-    });
   }
   function bridge(broken=false){
     if(!broken)return terrain(12,center,361,161);

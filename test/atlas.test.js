@@ -4,22 +4,26 @@ import {generate} from '../sim/scenario.js';
 import {initial,legalOrders} from '../sim/campaign.js';
 import {play} from '../sim/play.js';
 import {adaptive} from '../sim/players.js';
-import {draft,restore,commit,record,scenarios} from '../src/retreat-model.js';
+import {draft,restore,commit,record,scenarios,planOperation} from '../src/retreat-model.js';
 import {board} from '../src/retreat-board.js';
-import {roadsFor,columnPoint,movement,situation,center,riverY} from '../src/march-map.js';
+import {groups,overview} from '../src/retreat-panels.js';
+import {roadsFor,columnPoint,movement,situation,center,riverY,roadTap,marchTrail} from '../src/march-map.js';
 
 const sorted=ids=>ids.slice().sort((a,b)=>a-b);
 
 test('every generated fork runs down to its junction, with the enemy behind the guard',()=>{
   for(let seed=1;seed<=10000;seed++){
     const map=generate(seed);
+    const all=roadsFor(map);
     for(let leg=0;leg<3;leg++){
-      const paths=roadsFor(map,leg);
+      const paths=leg?roadsFor(map,leg):all;
       assert.equal(paths.length,3-leg);
       for(const [i,pair] of paths.entries()){
         for(const way of pair){
           assert.equal(way.type,map.roads[leg+i][way.lane].type);
-          assert.equal(way.start,i?paths[i-1][0].end:151);
+          assert.equal(way.start,[151,253,356][leg+i]);
+          assert.equal(way.end,[253,356,456][leg+i]);
+          assert.deepEqual(way.at(.5),all[leg+i][way.lane].at(.5));
           assert.equal(way.at(0)[0],center);
           assert.equal(way.at(1)[0],center);
           assert.ok(way.path.every(([,y],j)=>!j||y>way.path[j-1][1]));
@@ -32,6 +36,61 @@ test('every generated fork runs down to its junction, with the enemy behind the 
       }
     }
   }
+});
+
+test('the trail, guard and convoy stay on the same sheet through both junctions and reloads',()=>{
+  const game=restore(638),paths=roadsFor(game.s.map);
+  const legs=[];
+  for(const {order} of play(638,adaptive,{trace:true,horizon:3}).moves){
+    const p=draft(game.s,order);
+    if(p.s.leg===3)break;
+    const before=marchTrail(paths,p,game.journal);
+    const to=movement(p,game.journal).to;
+    commit(game,order);
+    const {s}=game;
+    if(s.leg===3)break;
+    const saved=record(game),reload=restore(saved.seed,saved.moves);
+    for(const [leg,pair] of paths.entries())for(const road of pair){
+      const tap=s.route<0&&s.leg===leg?{action:'route',n:road.lane}:{action:'overview'};
+      assert.deepEqual(roadTap(paths,s,...road.at(.5)),tap);
+      assert.deepEqual(roadTap(paths,s,road.lane?334:55,road.at(.5)[1]),tap);
+    }
+    if(p.s.leg===s.leg)continue;
+    legs.push(s.leg);
+    for(const route of [0,1]){
+      const preview=draft(reload.s,{route});
+      const trail=marchTrail(paths,preview,reload.journal);
+      assert.deepEqual(trail.slice(0,-1),before);
+      assert.equal(trail.at(-1).lane,route);
+      for(const d of [0,50,96]){
+        assert.deepEqual(columnPoint(trail.at(-1),0,d,trail.at(-2)),columnPoint(before.at(-1),to,d));
+      }
+      assert.ok(overview(reload,preview).includes((s.left+preview.f.extra)+' sections · '));
+    }
+  }
+  assert.deepEqual(legs,[1,2]);
+});
+
+test('changing a road never substitutes a different recipient for tools',()=>{
+  const game=restore(79);
+  const order=draft(game.s,{route:0,op:'equip',unit:1,target:2}).a;
+  assert.equal(order.target,2);
+  const other=draft(game.s,{...order,route:1});
+  assert.ok(other.legal.some(a=>a.op==='equip'&&a.target===0));
+  assert.equal(other.a.op,'stand');
+  assert.match(board(game,other),/Equip unavailable here. Hold selected/);
+  assert.equal(game.moves.length,0);
+});
+
+test('changing a crossing to an improvised fuse party keeps as many passengers as possible',()=>{
+  const s=initial(638);
+  Object.assign(s,{leg:3,turn:14,bridgeTurn:10,ready:[4,5,6,7],road:[],safe:[0,1,2,3,8,9,10,11],pontoon:true,tools:0});
+  const cross=draft(s,{op:'cross',target:3});
+  assert.equal(cross.wave.split,'Bridge 2 · Ferry 1');
+  const light=draft(s,planOperation(cross,'light'));
+  assert.equal(light.a.target,2);
+  assert.equal(light.wave.split,'Bridge 1 · Ferry 1');
+  assert.equal(planOperation(light,'cross').target,2);
 });
 
 test('a route and an assignment preview together, but only issuing locks the road',()=>{
@@ -66,6 +125,20 @@ test('a delayed arrival and an automatic reserve take distinct guard positions',
   assert.deepEqual(v.slots,[...p.f.ready,s.road[p.f.arrived],s.reserve]);
   assert.deepEqual(v.line,v.slots);
   assert.ok(!v.waiting.includes(s.road[p.f.arrived]));
+  const html=board({s,journal:[]},p);
+  assert.match(html,/Reserve committed/);
+  assert.ok(html.includes('Marching column <span>· '+v.waiting.length+'</span>'));
+  assert.ok(html.includes('data-do="unit" data-n="'+s.road[p.f.arrived]+'"'));
+});
+
+test('a stalled convoy previews no movement',()=>{
+  const run=play(4146,adaptive,{trace:true,horizon:3});
+  const game=restore(4146,run.moves.slice(0,3).map(m=>m.order));
+  const p=draft(game.s);
+  assert.equal(p.log.advance,0);
+  const {from,to}=movement(p,game.journal);
+  assert.equal(to,from);
+  assert.match(board(game,p),/No advance/);
 });
 
 test('the last party and each straggler are counted only once with a short queue',()=>{
@@ -99,12 +172,23 @@ test('guard, convoy, bridge and ferry account for each regiment across all start
         assert.ok(v.figures.every(id=>v.line.includes(id)));
         assert.equal(new Set(v.slots).size,v.slots.length);
         const aboard=v.span.concat(v.ferry===undefined?[]:[v.ferry]);
+        const assignments=new Map(groups(s,p));
+        assert.deepEqual(assignments.get('Marching column')??[],v.waiting);
+        assert.deepEqual(assignments.get('Guard in formation')??[],v.line);
         assert.deepEqual(sorted([...s.lost,...s.safe,...s.scattered,...v.waiting,...v.line,
           ...v.onDuty.map(t=>t.id),...aboard]),everyone);
         if(s.leg===3){
           assert.deepEqual(sorted(aboard),sorted(p.rescued));
-          assert.ok(v.span.length<=s.map.bridgeWidth);
-          if(v.ferry!==undefined){assert.ok(s.pontoon);seen.add('ferry')}
+          assert.ok(v.span.length<=p.wave.capacity);
+          assert.equal(a.target+Number(p.wave.automatic),p.rescued.length);
+          if(a.op!=='last'){
+            assert.ok(board(game,p).includes(`data-n="${p.legal.indexOf(p.a)}" aria-pressed="true">${p.rescued.length}</button>`));
+          }
+          if(v.ferry!==undefined){
+            assert.ok(s.pontoon);
+            seen.add(p.wave.automatic?'automatic':'optional');
+            assert.deepEqual(assignments.get('Aboard the ferry'),[v.ferry]);
+          }
           if(v.free)assert.equal(v.attack,0);
           assert.equal(v.attack>v.defence,p.next.result==='captured');
         }else{
@@ -127,7 +211,7 @@ test('guard, convoy, bridge and ferry account for each regiment across all start
       assert.deepEqual(movement(draft(reload.s),reload.journal),current);
     }
   }
-  assert.ok(seen.has('ferry')&&seen.has('carryover'));
+  assert.ok(seen.has('automatic')&&seen.has('optional')&&seen.has('carryover'));
 });
 
 test('the same miniatures identify every arm, attacker and district in the field book',async()=>{
@@ -142,7 +226,7 @@ test('the same miniatures identify every arm, attacker and district in the field
   }
 });
 
-test('road signs stay on the active fork as the book zooms in',async()=>{
+test('road signs follow the active fork down the page',async()=>{
   const {HEIGHT,signPosition}=await import('../src/march-map.js');
   for(let leg=0;leg<3;leg++){
     const paths=roadsFor(generate(638),leg);
