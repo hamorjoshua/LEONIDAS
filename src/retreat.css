@@ -17,7 +17,6 @@ html,body{overflow:hidden;overscroll-behavior:none}
 body{position:fixed;inset:0;min-height:var(--screen-h,0px);background:var(--chrome);
  display:flex;flex-direction:column;padding-top:var(--clearance)}
 #board-scroll{flex:1;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:none;
- padding-bottom:env(safe-area-inset-bottom);
  background:radial-gradient(ellipse at top,#fffdf7 0%,transparent 68%),linear-gradient(90deg,#b0966e09,transparent 15% 85%,#b0966e09),var(--paper)}
 button,input{font:inherit;color:inherit}
 button,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -184,7 +183,7 @@ nav .ic{color:#f5d59a;width:20px;height:20px}
 .danger{background:#fff0e8;border-color:#debcab}
 .danger .outcome{color:var(--red)}
 .commit{border-radius:8px;background:var(--plum);border:1px solid #251831;color:#fff8e2;min-height:50px;width:100%;font:610 1.16rem var(--serif);box-shadow:inset 0 0 0 3px var(--plum),inset 0 0 0 4px #d9b66f6b,0 2px 2px #2c112521;padding:8px 12px;gap:10px}
-.order-bottom .commit{margin-top:13px;scroll-margin-bottom:calc(15px + env(safe-area-inset-bottom))}
+.order-bottom .commit{margin-top:13px;scroll-margin-bottom:15px}
 .commit .ic{color:var(--gold);width:21px;height:21px}
 .last{grid-column:1/-1;padding:14px 0 8px;justify-content:start;font-size:.9rem;border-top:1px solid var(--line);gap:10px;font-weight:520;text-align:left}
 .last b{margin-right:6px}
@@ -192,7 +191,7 @@ nav .ic{color:#f5d59a;width:20px;height:20px}
 @keyframes join{from{opacity:.6;bottom:-12%}to{opacity:1;bottom:-5%}}
 /* The journal, staff and field guide share one native modal. */
 body:has(dialog[open]) #board-scroll{overflow:hidden}
-dialog{position:fixed;inset:var(--clearance) 0 env(safe-area-inset-bottom);margin:auto;padding:0;max-width:min(520px,100vw - 28px);width:100%;max-height:calc(94dvh - env(safe-area-inset-bottom) - var(--clearance));background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 24px 90px #1d0c2542;color:var(--ink);overflow:hidden}
+dialog{position:fixed;inset:var(--clearance) 0 0;margin:auto;padding:0;max-width:min(520px,100vw - 28px);width:100%;max-height:calc(94dvh - var(--clearance));background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 24px 90px #1d0c2542;color:var(--ink);overflow:hidden}
 dialog[open]{display:flex;flex-direction:column}
 dialog::backdrop{background:#23182d98;backdrop-filter:blur(3px)}
 .modalbar{border-bottom:1px solid var(--line);padding:9px 12px 9px 22px;flex:none;background:#f6f0e3}
@@ -272,7 +271,8 @@ input{min-width:0;border-radius:8px;border:1px solid var(--line);padding:9px 12p
  .wrap{width:min(680px,100% - 36px)}
  .last{order:-1;padding:5px 0;border-top:none;min-height:34px}
  .last span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
- .battle{grid-template-columns:1fr;padding-top:18px;gap:16px}
+ .battle{grid-template-columns:1fr;padding-block:18px 0;gap:16px}
+ .final{margin-bottom:0}
  .hero .wrap{height:149px}.metrics .wrap{height:55px}.hero h2{font-size:2.4rem}
  nav{gap:14px}nav button{font-size:.855rem}
  .orders{padding:12px 17px 16px}.ops{grid-template-columns:repeat(4,1fr)}.ops button{font-size:.92rem}
@@ -296,7 +296,7 @@ input{min-width:0;border-radius:8px;border:1px solid var(--line);padding:9px 12p
  .metrics .wrap{height:56px;width:calc(100% - 6px)}
  .metrics button{display:grid;gap:2px;justify-items:center;font-size:.75rem;font-weight:620}
  .metrics button .ic{display:none}.metrics button b{font-size:1.16rem;margin:0}.metrics small{font-size:.82rem}
- .battle{padding:13px 0 20px;gap:10px}
+ .battle{padding-top:13px;gap:10px}
  .routes{gap:8px}.lane{padding:9px 10px;gap:6px}.lane b,.fixed b{font-size:1.02rem}
  .lane>.ic{display:none}.lane i{width:17px;height:17px}.lane i .ic{width:11px;height:11px}
  .lane small,.fixed small{font-size:.775rem;letter-spacing:-.015em}.lane{position:relative}.lane i{position:absolute;right:8px;top:8px}.lane em{font-size:.73rem;margin-left:3px}
