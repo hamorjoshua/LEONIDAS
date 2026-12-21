@@ -61,6 +61,7 @@ export function pursuit(s,p) {
   return section('The '+s.map.commander,doctrine[s.map.commander])+
     info('At this contact',detail('Contingent',foes[f.kind]+' · '+(f.id+1))+detail('Incoming attack',free?'Unopposed':f.power)+
     detail('Guard before orders',f.defence)+detail('Ready',f.ready.length+' of '+f.capacity)+
+    detail('After orders',free?'Unopposed':p.log.contact.attack+' attack vs '+p.log.contact.defence+' guard')+
     '<p>Terrain, weather and existing cover are included. Your order can change both totals. The forecast shows the result.</p>')+
     info('Enemy column',s.foes.map((id,k)=>{
       const e=s.map.enemy[id];
@@ -138,7 +139,8 @@ export function campaigns(game,history) {
 }
 export const guide=
   section('Bring seven home','Lead twelve regiments over three roads. Get at least seven across the river and destroy the bridge by the deadline. If you eliminate every pursuer first, the organized troops escape automatically. Both endings require seven survivors.')+
-  section('Your first order','Choose a road. It locks when you issue the first order on that stretch. Compare the enemy attack to your guard’s total strength. Tap a portrait to inspect a regiment, or choose an order directly. Open Forecast to see exact consequences. Only the large order button advances time.')+
+  section('Read the field map','Retreat down the page. The enemy approaches from above in red. Blue blocks form the rear guard and the marching column. Each numbered block identifies a regiment. Gold dots show its strength. Tap the guard, column, or pursuit for details. The gold arrow projects the convoy’s move. Each junction brings the next road into focus.')+
+  section('Your first order','Tap a road or its sign. On a phone, the portraits select quick orders. All orders opens the full list. The map previews each change to attack and defense. Open Forecast for exact consequences. Only issuing an order advances time and locks the road.')+
   section('Keep the column moving','A card’s top-right number is its strength. Up to four regiments arrive from the front, three on a ford or causeway. Your assigned unit usually leaves the line. The rest defend in order until their strength covers the attack. Used troops rotate to the rear. You advance one section, plus one if the guard holds, plus any bonuses.')+
   section('When the line breaks','A shortfall scatters troops from the front of the waiting column. Cavalry can pick off stragglers and flankers can catch detached troops. A deep recoil can also bypass a pursuer. A deficit the column cannot cover, or fewer than four organized troops on the road, means a rout.')+
   info('Know your regiments',Object.entries(role).map(([arm,text])=>`<div class="guide-unit">${mark(arm)}<p><b>${arms[arm]}.</b> ${text}</p></div>`).join(''))+

@@ -41,7 +41,7 @@ small,.muted{font-size:.84rem;color:var(--dim);font-weight:530}
 .flex,.section-title,.modalbar,.linehead,.kv,.actions,.hero .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px}
 #mast{position:relative;z-index:1;background:var(--chrome);color:#fff5df;box-shadow:0 1px 0 #eecd93}
 #mast .wrap{height:66px}
-.brand,nav,.route-ind,.path,.terrain,.metrics .wrap,.role,.rank,.seal,.ops button,.pickwave,.pickwave>div,.picker>div,.outcome,.pre-top,.guide-unit,.tally,.dossier{display:flex;align-items:center}
+.brand,nav,.route-ind,.terrain,.metrics .wrap,.role,.rank,.seal,.ops button,.pickwave,.pickwave>div,.picker>div,.outcome,.pre-top,.guide-unit,.tally,.dossier{display:flex;align-items:center}
 .brand{gap:12px}
 .crest{width:45px;height:45px;color:var(--gold)}
 .brand h1{font-size:1.69rem;letter-spacing:.125em;font-weight:600}
@@ -58,11 +58,6 @@ nav .ic{color:#f5d59a;width:20px;height:20px}
 .land{text-shadow:0 1px 8px #26142782}
 .route-ind,.kicker,h4,.pre-top{text-transform:uppercase;font-size:.765rem;font-weight:800;letter-spacing:.11em}
 .route-ind{color:#ffe1a3;gap:13px}
-.path{gap:15px}
-.path i{width:8px;height:8px;position:relative;background:#eed9b9;opacity:.86;border-radius:50%}
-.path i:not(:last-child):after{content:'';position:absolute;width:15px;border-top:1px solid #ffe7bf;top:3.5px;left:8px}
-.path i.now{background:#ffcf74;box-shadow:0 0 0 2px #392538,0 0 0 3px #ffcf74;opacity:1}
-.path i.through{background:#ffcf74}
 .hero h2{font-size:clamp(2.4rem,3.85vw,3.5rem);margin:8px 0 7px;font-weight:560}
 .mission{font-size:1rem;font-weight:550}
 .terrain{align-self:flex-end;margin-bottom:17px;color:#fff8e9;border:1px solid #f6dbb666;border-radius:6px;font-size:.86rem;font-weight:570;background:#2b203ee6;padding:10px 14px;gap:8px}
@@ -76,34 +71,8 @@ nav .ic{color:#f5d59a;width:20px;height:20px}
 .metrics .bad .ic,.metrics .warn .ic,.metrics .good .ic{color:inherit}
 .metrics button b{font:650 1.45rem/1 var(--serif);margin-left:3px}
 .metrics small{font:600 .96rem/1 DM,Arial,sans-serif}
-.battle{display:grid;grid-template-columns:minmax(0,1.52fr) minmax(380px,1fr);gap:18px 32px;padding-block:26px 32px}
-.line{display:flex;flex-direction:column}
-.routes,.guard,.ops,.column,.result-units{display:grid;gap:10px}
-.routes{grid-template-columns:1fr 1fr}
-.lane,.fixed{background:#fffbf4;border:1px solid var(--line);border-radius:9px;text-align:left;gap:13px;padding:12px 15px;justify-content:start;box-shadow:0 2px 2px #412f3409}
-.lane>span,.fixed>span,.itinerary span,.scenario span{display:grid;gap:3px}
-.lane b,.fixed b{font:640 1.16rem/1.1 var(--serif);letter-spacing:-.025em}
-.lane small,.fixed small{font-size:.86rem;line-height:1.28}
-.lane em{font:650 .8rem DM,sans-serif;color:var(--dim);margin-left:5px;vertical-align:1px}
-.lane>.ic,.fixed>.ic:first-child{width:29px;height:29px;color:var(--violet);stroke-width:1.55}
-.lane i{margin-left:auto;border:1.4px solid #b9ab99;border-radius:50%;width:21px;height:21px;display:grid;place-items:center;flex:none}
-.lane[aria-pressed=true]{border-color:var(--violet);box-shadow:inset 0 0 0 .7px var(--violet);background:var(--lavender)}
-.lane[aria-pressed=true] i{background:var(--violet);border-color:var(--violet);color:white}
-.lane i .ic{width:14px;height:14px;stroke-width:3}
-.fixed{width:100%;min-height:69px}
-.fixed .progress,.fixed strong{margin-left:auto;font-size:.87rem}
-.progress{width:38%;text-align:right}
-.progress div{height:5px;border-radius:4px;background:#ded5e4;margin-top:7px;overflow:hidden}
-.progress i{display:block;height:100%;background:var(--violet)}
-.fixed.lit{background:#fff0d7;color:var(--red)}
-.facing{justify-content:start;gap:15px;border-bottom:1px solid var(--line);min-height:58px;font-size:.96rem}
-.facing span:not(.versus){display:flex;align-items:center;gap:7px;color:var(--red)}
-.facing span:nth-child(3){color:var(--green)}
-.facing span b{font-weight:800;line-height:24px;min-width:24px;background:#eddbd2;border-radius:5px}
-.facing span:nth-child(3) b{background:#d9e5d6}
-.facing .versus{font:550 .94rem var(--serif);color:var(--dim)}
-.facing small{margin-left:auto;color:var(--dim)}
-.facing>.ic{width:16px;margin-left:-10px}
+.guard,.ops,.column,.result-units{display:grid;gap:10px}
+.itinerary span,.scenario span{display:grid;gap:3px}
 .section-title{min-height:51px}
 .link{min-height:42px;font-size:.9rem;color:var(--violet);padding:0 2px;gap:6px}
 .guard{grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
@@ -244,34 +213,33 @@ input{min-width:0;border-radius:8px;border:1px solid var(--line);padding:9px 12p
 #notice{pointer-events:none;width:min(90vw,440px);text-align:center;animation:fade 1s 5s forwards}
 @keyframes fade{to{opacity:0}}
 @media(hover:hover){
- .ops button[aria-pressed=false]:hover,.ops button:not([aria-pressed]):hover,.outline:hover,.scenario:hover,.rollrow:hover,.lane[aria-pressed=false]:hover,.picker button[aria-pressed=false]:hover,.pickwave button[aria-pressed=false]:hover{background:#ede5f1}
+ .ops button[aria-pressed=false]:hover,.ops button:not([aria-pressed]):hover,.outline:hover,.scenario:hover,.rollrow:hover,.picker button[aria-pressed=false]:hover,.pickwave button[aria-pressed=false]:hover{background:#ede5f1}
  .regiment:hover,.piece:hover{transform:translateY(-3px)}
  .preview:hover{border-color:var(--violet)}
  .commit:hover{background:#4c365e}
  nav button:hover{color:var(--gold)}
- .link:hover,.resources:hover,.metrics button:hover,.facing:hover{color:#865322}
+ .link:hover,.resources:hover,.metrics button:hover{color:#865322}
 }
 @media(min-width:940px) and (max-height:870px){
  #mast .wrap{height:56px}.hero .wrap{height:138px}.metrics .wrap{height:52px}
- .battle{padding-top:18px;gap:14px 25px}.section-title{min-height:44px}
+.section-title{min-height:44px}
  .face{height:114px}.linehead{margin-top:18px}
  .orders{padding:10px 16px 15px}.orders .section-title{margin-bottom:5px}
  .ops button{min-height:40px}.description{font-size:.92rem;margin:11px 0}
- .facing{min-height:49px}.order-bottom .commit{margin-top:10px}.preview{padding:9px 12px}
+.order-bottom .commit{margin-top:10px}.preview{padding:9px 12px}
 }
 @media(max-width:1050px){
- .wrap{width:calc(100% - 38px)}.battle{gap:14px 18px;grid-template-columns:minmax(0,1fr) 383px}
+ .wrap{width:calc(100% - 38px)}
  .orders{padding:10px 13px 14px}.ops button{font-size:.855rem}
- .guard{gap:9px}.lane,.fixed{padding:11px 10px;gap:9px}.rank{font-size:.93rem}
+ .guard{gap:9px}.rank{font-size:.93rem}
  .rank .symbol{width:15px}.resources{gap:10px}
- .metrics button{gap:6px}.lane>.ic{width:24px}
+ .metrics button{gap:6px}
  .column{gap:6px}.piece .symbol{width:23px}
 }
 @media(max-width:930px){
  .wrap{width:min(680px,100% - 36px)}
  .last{order:-1;padding:5px 0;border-top:none;min-height:34px}
  .last span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
- .battle{grid-template-columns:1fr;padding-block:18px 0;gap:16px}
  .final{margin-bottom:0}
  .hero .wrap{height:149px}.metrics .wrap{height:55px}.hero h2{font-size:2.4rem}
  nav{gap:14px}nav button{font-size:.855rem}
@@ -289,21 +257,13 @@ input{min-width:0;border-radius:8px;border:1px solid var(--line);padding:9px 12p
  .hero:before{background-position:56% 62%}
  .hero:after{background:linear-gradient(90deg,#251931e8,#2e203da1 35%,#26193011 75%),linear-gradient(0deg,#23183073,transparent 50%)}
  .hero h2{font-size:2rem;margin:6px 0}
- .route-ind{font-size:.72rem;gap:9px}.path{gap:10px}.path i{width:6px;height:6px}.path i:not(:last-child):after{width:10px;top:2.5px;left:6px}
+ .route-ind{font-size:.72rem;gap:9px}
  .mission{font-size:.81rem}
  .terrain{position:absolute;top:7px;right:-4px;gap:4px;font-size:.73rem;padding:6px 7px;margin:0;border:0;min-height:32px}
  .terrain span{margin:0 2px;height:11px}
  .metrics .wrap{height:56px;width:calc(100% - 6px)}
  .metrics button{display:grid;gap:2px;justify-items:center;font-size:.75rem;font-weight:620}
  .metrics button .ic{display:none}.metrics button b{font-size:1.16rem;margin:0}.metrics small{font-size:.82rem}
- .battle{padding-top:13px;gap:10px}
- .routes{gap:8px}.lane{padding:9px 10px;gap:6px}.lane b,.fixed b{font-size:1.02rem}
- .lane>.ic{display:none}.lane i{width:17px;height:17px}.lane i .ic{width:11px;height:11px}
- .lane small,.fixed small{font-size:.775rem;letter-spacing:-.015em}.lane{position:relative}.lane i{position:absolute;right:8px;top:8px}.lane em{font-size:.73rem;margin-left:3px}
- .fixed{min-height:55px;padding:8px 10px}.fixed strong{font-size:.79rem}
- .facing{min-height:42px;gap:10px;font-size:.85rem}.facing span:not(.versus){gap:4px}
- .facing span b{line-height:22px;min-width:22px}
- .facing small{font-size:.75rem}.facing>.ic{margin-left:-6px}
  .section-title,.orders .section-title{min-height:40px}.orders .section-title{margin-bottom:4px}
  .section-title h3{font-size:1.25rem}.link{min-height:40px;font-size:.835rem}
  .guard{gap:7px}.regiment,.empty{border-radius:7px}.regiment{box-shadow:0 2px 0 #b8a68f,0 4px 4px #41292529}
@@ -339,10 +299,8 @@ input{min-width:0;border-radius:8px;border:1px solid var(--line);padding:9px 12p
 @media(max-width:380px){
  .wrap{width:calc(100% - 20px)}
  .brand h1{font-size:1.08rem}.brand{gap:5px}.crest{width:31px}
- .terrain{font-size:.7rem}.terrain .ic:last-child{display:none}.path{display:none}
+ .terrain{font-size:.7rem}.terrain .ic:last-child{display:none}
  .hero .wrap{height:108px}.hero h2{font-size:1.8rem}
- .lane{padding:8px 7px}.lane i{right:4px}.lane small{font-size:.735rem}.lane i{width:14px;height:14px}
- .facing small{display:none}.facing>.ic{margin-left:auto}
  .ops button{font-size:.765rem}.orders{padding-inline:9px}
  .ops button .ic{width:15px;height:15px}.guard{gap:5px}
  .rank{font-size:.72rem;letter-spacing:-.045em}.rank .symbol{width:12px;height:12px}
@@ -352,8 +310,7 @@ input{min-width:0;border-radius:8px;border:1px solid var(--line);padding:9px 12p
  .face .portrait{height:88%}.role{font-size:.66rem}
 }
 @media(max-width:344px){
- .lane i,.ops button .ic,.path{display:none}.lane{justify-content:center}
- .lane b{font-size:.9rem}.lane em{font-size:.67rem}
+.ops button .ic{display:none}
  .ops.waves{grid-template-columns:repeat(auto-fit,minmax(78px,1fr))}
  .pickwave button{width:37px;min-width:37px}.resources>.ic{display:none}
  .guard{gap:4px}.rank{font-size:.67rem}.brand h1{letter-spacing:.06em}
