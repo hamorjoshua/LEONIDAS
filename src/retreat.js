@@ -1,6 +1,6 @@
 import './retreat.css';
 import './atlas.css';
-import {attachAtlas,animateOrder} from './atlas.js';
+import {attachAtlas,animateOrder,toggleAtlas} from './atlas.js';
 import {guardEdges} from './scroll-guard.js';
 import {won,legalOrders,step} from '../sim/campaign.js';
 import {adaptive,choose} from '../sim/players.js';
@@ -54,13 +54,14 @@ function close() {
   if (focusBefore?.isConnected) focusBefore.focus({preventScroll:true});
   focusBefore=null;
 }
-function render(requested,announce='') {
+function render(requested,announce='',arriving=false) {
   const old=document.activeElement;
+  const previousView=(arriving||requested)?main.querySelector('.command-board')?.dataset.view:null;
   const keyboard=old?.matches('button:focus-visible');
   const scroll=main.querySelector('.column')?.scrollLeft??0;
   p=draft(game.s,requested);
   main.innerHTML=board(game,p);
-  attachAtlas(main,p,game.journal,dispatch);
+  attachAtlas(main,p,game.journal,dispatch,previousView);
   if (requested && main.querySelector('.column')) main.querySelector('.column').scrollLeft=scroll;
   if (keyboard && old.dataset.do) {
     const target=Array.from(main.querySelectorAll('button')).find(b=>b.getClientRects().length&&b.dataset.do===old.dataset.do &&
@@ -104,7 +105,8 @@ function issue() {
     resolving=false;
     main.classList.remove('resolving');
     main.removeAttribute('aria-busy');
-    render(null,report);
+    const arriving=p.s.leg<3&&game.s.leg===3&&!game.s.result;
+    render(null,report+(arriving?' Zoomed in on the bridge at the foot of the map.':''),arriving);
     main.classList.remove('issued');
     requestAnimationFrame(()=>main.classList.add('issued'));
   });
@@ -127,9 +129,14 @@ document.addEventListener('click',e=>{
   dispatch(el.dataset.do,Number(el.dataset.n),el.dataset.op);
 });
 function dispatch(action,n,op){
-  if(resolving)return;
+  if(resolving||main.querySelector('.moving-lens'))return;
   const s=game.s;
   switch(action) {
+    case 'zoom': {
+      const message=toggleAtlas();
+      if(message)$('#spoken').textContent=message;
+      return;
+    }
     case 'close': return close();
     case 'orders': return show('All orders',operations(p)+guard(p)+resources(s)+button('advice','Staff advice','quill','link'));
     case 'route': return render({...p.a,route:n});

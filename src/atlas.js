@@ -1,4 +1,5 @@
-import {WIDTH,HEIGHT,center,riverY,roadsFor,columnPoint,movement,situation,marchTrail,roadTap} from './march-map.js';
+import {WIDTH,HEIGHT,center,riverY,roadsFor,columnPoint,movement,situation,marchTrail,roadTap,
+  magnification,bridgeWindow,bridgeTap,cameraAt,frameAt,lastJunction} from './march-map.js';
 import {brushes,ready} from './field-art.js';
 import {ordinal,jobs,roadNames,roadOrdinal} from './retreat-model.js';
 import {rear,opponent} from './miniatures.js';
@@ -71,14 +72,7 @@ function trace(b,way,advance,progress){
   });
 }
 function retreat(b,paths,trail,p,v,advance,k,hits,demolished){
-  const {s,a,f}=p,way=trail.at(-1),incoming=trail.at(-2);
-  const progress=mix(advance.from,advance.to,stepAt(k,.08,1));
-  const [x,y]=columnPoint(way,progress);
-  const [gx,gy]=columnPoint(way,progress,50,incoming);
-  const [ex]=columnPoint(way,progress,96,incoming);
-  const dir=f.route?-1:1;
-  for(const previous of trail.slice(0,-1))b.line(previous.path,'#954533',2.1);
-  trace(b,way,advance,progress);
+  const {s,a,f}=p;
   for(const [i,pair] of paths.entries()){
     if(i===s.leg&&s.route<0&&!k)continue;
     for(const t of pair){
@@ -86,8 +80,17 @@ function retreat(b,paths,trail,p,v,advance,k,hits,demolished){
       b.text(label,t.lane?334:55,(t.start+t.end)/2,12.5);
     }
   }
-  if(s.pontoon)b.terrain(13,245,494,34);
-  hits.push({action:'overview',x:center,y:riverY,w:50,h:29});
+  if(s.leg===3){
+    caption(b,hits,'army',center,342,s.safe.length+' safe  ·  7 required',s.safe.length>=7?green:blue);
+    return;
+  }
+  const way=trail.at(-1),incoming=trail.at(-2);
+  const progress=mix(advance.from,advance.to,stepAt(k,.08,1));
+  trace(b,way,advance,progress);
+  const [x,y]=columnPoint(way,progress);
+  const [gx,gy]=columnPoint(way,progress,48,incoming);
+  const [ex]=columnPoint(way,progress,94,incoming);
+  const dir=f.route?-1:1;
   if(demolished)b.terrain(15,center,gy>157?93:24,27);
   // Keep the plaques facing the player even when the line rounds a bend.
   contact(b,p,v,k,hits,clamp(gx,133,257),gy,clamp(ex,129,259));
@@ -108,6 +111,20 @@ function retreat(b,paths,trail,p,v,advance,k,hits,demolished){
 
 function crossing(b,p,v,k,hits){
   const {s,a}=p;
+  if(s.leg<3){
+    b.bridge();
+    b.terrain(14,249,243,33);
+    if(s.guns)b.soldier(15,271,390,47);
+    if(s.pontoon)b.terrain(13,90,257,62);
+    if(hits){
+      b.text('End of Road III',center,91,17);
+      b.text('Far bank',center,451,18);
+      caption(b,hits,'overview',296,287,'Bridge · '+s.map.bridgeWidth,blue);
+      if(s.pontoon)caption(b,hits,'overview',90,269,'Ferry · 1',green);
+      if(s.guns)caption(b,hits,'overview',270,402,'Battery',blue);
+    }
+    return;
+  }
   const final=a.op==='last',lit=final||a.op==='light';
   const broken=final&&k>.82;
   contact(b,p,v,k,hits,center,99);
@@ -168,7 +185,7 @@ function resize(canvas,width) {
   return c;
 }
 
-export function attachAtlas(main,p,journal,choose) {
+export function attachAtlas(main,p,journal,choose,previousView) {
   instance?.stop();
   instance=null;
   const sheet=main.querySelector('.atlas .sheet');
@@ -183,20 +200,69 @@ export function attachAtlas(main,p,journal,choose) {
   const {canvas,backdrop}=surfaces;
   sheet.append(backdrop,canvas);
   const {s}=p;
-  const paths=s.leg===3?[]:roadsFor(s.map);
-  const trail=paths.length?marchTrail(paths,p,journal):[];
+  const board=sheet.closest('.command-board'),lens=board.querySelector('.map-lens');
+  const corners=board.querySelector('.lens-frame');
+  const atBridge=s.leg===3;
+  const paths=roadsFor(s.map);
+  const trail=marchTrail(paths,p,journal);
   const advance=movement(p,journal);
   const demolished=journal.at(-1)?.order.op==='burn';
   const v=situation(p);
   const hits=[];
   let loaded=false,brushesNow,ctx,elapsed=0,frame,active=true;
+  let zoom=Number(previousView?previousView==='bridge':atBridge),travelling=false,width=0;
+  const reduced=()=>document.hidden||matchMedia('(prefers-reduced-motion:reduce)').matches;
+  function setView(detail) {
+    board.dataset.view=detail?'bridge':'march';
+    board.classList.toggle('inspecting',atBridge!==detail);
+    sheet.setAttribute('aria-label',(detail?'Bridge close-up, '+magnification+' times magnification. ':'Full march map. ')+v.summary);
+  }
+  setView(atBridge);
+  // Redraw the paper at native resolution at the end of the zoom. While
+  // moving, scale the existing sheet and repaint only the loose pieces.
+  function paper(detail){
+    const key=[s.map.seed,detail,width].join(':');
+    if(surfaces.key!==key){
+      const c=resize(backdrop,width);
+      if(!c)return failed();
+      const pose=cameraAt(Number(detail));
+      c.save();
+      c.transform(pose.scale,0,0,pose.scale,pose.x,pose.y);
+      brushes(c,s.map.seed).landscape(paths,s.map.weather,detail);
+      c.restore();
+      surfaces.key=key;
+    }
+  }
   function draw(k){
     elapsed=k;
     hits.length=0;
     if(!brushesNow)return;
     ctx.clearRect(0,0,WIDTH,HEIGHT);
-    if(paths.length)retreat(brushesNow,paths,trail,p,v,advance,k,hits,demolished);
-    else crossing(brushesNow,p,v,k,hits);
+    const detail=zoom===1&&!travelling;
+    const {scale,x,y}=cameraAt(zoom);
+    backdrop.style.transform=zoom===0||detail?'':`translate(${x*100/WIDTH}%,${y*100/HEIGHT}%) scale(${scale})`;
+    if(travelling||zoom===0){
+      const box=frameAt(zoom);
+      corners.style.cssText=`left:${box.left*100/WIDTH}%;top:${box.top*100/HEIGHT}%;width:${box.width*100/WIDTH}%;height:${box.height*100/HEIGHT}%`;
+    }
+    ctx.save();
+    ctx.transform(scale,0,0,scale,x,y);
+    // Keep the chosen approach to the bridge in view at both scales.
+    const stroke=2.1/Math.sqrt(scale);
+    for(const way of trail.slice(0,s.leg))brushesNow.line(way.path,'#954533',stroke);
+    if(atBridge)brushesNow.line([[center,lastJunction],[center,riverY]],'#954533',stroke);
+    if(zoom<.5){
+      ctx.save();
+      ctx.globalAlpha=1-zoom*2;
+      retreat(brushesNow,paths,trail,p,v,advance,k,hits,demolished);
+      ctx.restore();
+    }
+    ctx.translate(bridgeWindow.x,bridgeWindow.y);
+    ctx.scale(1/magnification,1/magnification);
+    const brush=brushes(ctx);
+    if(!detail)brush.plaque=()=>0;
+    crossing(brush,p,v,k,detail?hits:atBridge?[]:null);
+    ctx.restore();
   }
   function failed(){
     brushesNow=null;
@@ -204,34 +270,60 @@ export function attachAtlas(main,p,journal,choose) {
   }
   function layout(){
     if(!active||!loaded)return;
-    const width=Math.round(sheet.getBoundingClientRect().width*clamp(window.devicePixelRatio||1,2,3));
-    if(!width)return;
-    const key=[s.map.seed,paths.length,width].join(':');
-    if(!brushesNow||surfaces.key!==key){
-      const c=resize(backdrop,width);
+    const size=Math.round(sheet.getBoundingClientRect().width*clamp(window.devicePixelRatio||1,2,3));
+    if(!size)return;
+    if(!brushesNow||size!==width){
+      width=size;
       ctx=resize(canvas,width);
-      if(!c||!ctx)return failed();
-      if(surfaces.key!==key){
-        brushes(c,s.map.seed).landscape(paths,s.map.weather);
-        surfaces.key=key;
-      }
+      if(!ctx)return failed();
       brushesNow=brushes(ctx);
       sheet.parentElement.classList.remove('art-error');
+      paper(zoom===1&&!travelling);
       draw(elapsed);
     }
   }
   function restoreCanvas(){
     surfaces.key=null;
+    brushesNow=null;
     layout();
   }
+  function travel(inside){
+    if(!active||travelling)return;
+    const from=zoom,target=Number(inside);
+    const arrived=()=>{
+      travelling=false;
+      zoom=target;
+      setView(inside);
+      board.classList.remove('moving-lens');
+      if(brushesNow)paper(inside);
+      draw(elapsed);
+    };
+    if(!brushesNow||reduced()||from===target)return arrived();
+    travelling=true;
+    board.classList.add('moving-lens');
+    if(!inside){
+      paper(false);
+      draw(elapsed);
+    }
+    const start=performance.now();
+    const tick=now=>{
+      const progress=clamp((now-start)/620,0,1);
+      if(progress===1)return arrived();
+      zoom=mix(from,target,ease(progress));
+      draw(elapsed);
+      frame=requestAnimationFrame(tick);
+    };
+    frame=requestAnimationFrame(tick);
+  }
   function tap(event){
-    if(!active||elapsed)return;
+    if(!active||elapsed||travelling)return;
     const r=canvas.getBoundingClientRect();
     const x=(event.clientX-r.left)*WIDTH/r.width,y=(event.clientY-r.top)*HEIGHT/r.height;
+    if(zoom===0&&bridgeTap(x,y,atBridge))return choose('zoom');
     // Soldiers and plaques sit above the roads. Tapping one should never
     // silently switch lanes when a fork is behind it.
     const hit=hits.filter(t=>Math.abs(t.x-x)<=t.w&&Math.abs(t.y-y)<=t.h)
-      .sort((a,b)=>a.w*a.h-b.w*b.h)[0]??roadTap(paths,s,x,y);
+      .sort((a,b)=>a.w*a.h-b.w*b.h)[0]??(zoom===0?roadTap(paths,s,x,y):null);
     if(hit)choose(hit.action,hit.n);
   }
   canvas.addEventListener('click',tap);
@@ -241,9 +333,21 @@ export function attachAtlas(main,p,journal,choose) {
   }
   const observer=new ResizeObserver(layout);
   observer.observe(sheet);
-  ready.then(()=>{loaded=true;layout()},()=>{if(active)failed()});
+  ready.then(()=>{
+    if(!active)return;
+    loaded=true;
+    layout();
+    if(previousView&&Boolean(zoom)!==atBridge)travel(atBridge);
+  },()=>{if(active){failed();setView(atBridge);zoom=Number(atBridge)}});
   document.fonts.ready.then(()=>{if(active)draw(elapsed)});
   instance={
+    toggle(){
+      if(travelling)return;
+      const inside=!zoom;
+      if(board.querySelector('.inspection')?.contains(document.activeElement))lens.focus({preventScroll:true});
+      travel(inside);
+      return inside?'Bridge close-up, '+magnification+' times magnification.':'Full march map.';
+    },
     stop(){
       active=false;
       observer.disconnect();
@@ -256,7 +360,7 @@ export function attachAtlas(main,p,journal,choose) {
     },
     animate(finish){
       const start=performance.now();
-      const duration=paths.length?540:p.a.op==='last'?1120:760;
+      const duration=!atBridge?540:p.a.op==='last'?1120:760;
       const tick=now=>{
         const k=clamp((now-start)/duration,0,1);
         draw(k);
@@ -267,6 +371,7 @@ export function attachAtlas(main,p,journal,choose) {
     }
   };
 }
+export function toggleAtlas(){return instance?.toggle()}
 export function animateOrder(finish){
   if(!instance||document.hidden||matchMedia('(prefers-reduced-motion:reduce)').matches)return finish();
   instance.animate(finish);

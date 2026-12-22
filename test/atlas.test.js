@@ -7,9 +7,71 @@ import {adaptive} from '../sim/players.js';
 import {draft,restore,commit,record,scenarios,planOperation} from '../src/retreat-model.js';
 import {board} from '../src/retreat-board.js';
 import {groups,overview} from '../src/retreat-panels.js';
-import {roadsFor,columnPoint,movement,situation,center,riverY,roadTap,marchTrail} from '../src/march-map.js';
+import {roadsFor,columnPoint,movement,situation,center,riverY,roadTap,marchTrail,
+  WIDTH,HEIGHT,locator,cameraAt,frameAt,bridgeTap,onSheet,bridgeWindow,crossingY,lastJunction} from '../src/march-map.js';
 
 const sorted=ids=>ids.slice().sort((a,b)=>a-b);
+
+test('a continuous fourfold zoom fills the field book with the marked part of the march map',()=>{
+  const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-9);
+  const {x,y,width,height}=bridgeWindow;
+  assert.ok(x>0&&y>0&&x+width<=WIDTH&&y+height<=HEIGHT);
+  assert.deepEqual(frameAt(0),{left:x,top:y,width,height});
+  assert.deepEqual(onSheet(center,crossingY),[center,riverY]);
+  const full=cameraAt(1);
+  assert.equal(full.scale,4);
+  // Both rectangle corners, the bridge, ferry and battery must register.
+  for(const [u,v] of [[0,0],[WIDTH,HEIGHT],[center,crossingY],[90,257],[271,390]]){
+    const [xx,yy]=onSheet(u,v);
+    near(xx*full.scale+full.x,u);
+    near(yy*full.scale+full.y,v);
+  }
+  let old=0;
+  for(let i=0;i<=40;i++){
+    const t=i/40,pose=cameraAt(t),r=frameAt(t);
+    assert.ok(r.width>old);
+    old=r.width;
+    near(r.left+center*r.width/WIDTH,center);
+    near(r.top+crossingY*r.height/HEIGHT,riverY*pose.scale+pose.y);
+    assert.ok(r.left>=0&&r.top>=0&&r.left+r.width<=WIDTH&&r.top+r.height<=HEIGHT);
+  }
+  assert.deepEqual(frameAt(1),{left:0,top:0,width:WIDTH,height:HEIGHT});
+  assert.ok(bridgeTap(center,riverY));
+  assert.ok(!bridgeTap(center,lastJunction));
+  assert.ok(bridgeTap(center,lastJunction,true));
+  assert.ok(!bridgeTap(30,riverY));
+});
+
+test('the locator follows committed positions through all three roads, every wave and reload',()=>{
+  const game=restore(638),paths=roadsFor(game.s.map);
+  const seen=new Set();
+  for(const {order} of play(638,adaptive,{trace:true,horizon:3}).moves){
+    const saved=structuredClone(game);
+    const preview=draft(game.s,order),leg=game.s.leg;
+    const position=locator(preview,game.journal);
+    const html=board(game,preview);
+    seen.add(leg);
+    assert.equal(position.roads.length,6);
+    assert.match(html,/Bridge 4×/);
+    assert.match(html,/Full map/);
+    if(leg===3){
+      assert.deepEqual(position.point,[center,riverY]);
+      assert.match(html,/data-view="bridge"/);
+      assert.match(html,/Back to the bridge/);
+    }else{
+      const {from}=movement(preview,game.journal);
+      assert.deepEqual(position.point,columnPoint(paths[leg][order.route],from));
+      assert.match(html,/data-view="march"/);
+      assert.match(html,/Back to Road/);
+    }
+    const reload=restore(saved.s.map.seed,saved.moves);
+    assert.deepEqual(locator(draft(reload.s),reload.journal),position);
+    assert.deepEqual(game,saved);
+    assert.deepEqual(preview.a,order);
+    commit(game,order);
+  }
+  assert.deepEqual([...seen],[0,1,2,3]);
+});
 
 test('every generated fork runs down to its junction, with the enemy behind the guard',()=>{
   for(let seed=1;seed<=10000;seed++){
@@ -21,15 +83,15 @@ test('every generated fork runs down to its junction, with the enemy behind the 
       for(const [i,pair] of paths.entries()){
         for(const way of pair){
           assert.equal(way.type,map.roads[leg+i][way.lane].type);
-          assert.equal(way.start,[151,253,356][leg+i]);
-          assert.equal(way.end,[253,356,456][leg+i]);
+          assert.equal(way.start,[143,237,331][leg+i]);
+          assert.equal(way.end,[237,331,425][leg+i]);
           assert.deepEqual(way.at(.5),all[leg+i][way.lane].at(.5));
           assert.equal(way.at(0)[0],center);
           assert.equal(way.at(1)[0],center);
           assert.ok(way.path.every(([,y],j)=>!j||y>way.path[j-1][1]));
           assert.ok(way.end<riverY);
           if(!i)for(const t of [0,.5,1]){
-            const [enemy,guard,head]=[126,76,0].map(d=>columnPoint(way,t,d)[1]);
+            const [enemy,guard,head]=[94,48,0].map(d=>columnPoint(way,t,d)[1]);
             assert.ok(0<enemy && enemy<guard && guard<head && head<riverY);
           }
         }
@@ -62,7 +124,7 @@ test('the trail, guard and convoy stay on the same sheet through both junctions 
       const trail=marchTrail(paths,preview,reload.journal);
       assert.deepEqual(trail.slice(0,-1),before);
       assert.equal(trail.at(-1).lane,route);
-      for(const d of [0,50,96]){
+      for(const d of [0,48,94]){
         assert.deepEqual(columnPoint(trail.at(-1),0,d,trail.at(-2)),columnPoint(before.at(-1),to,d));
       }
       assert.ok(overview(reload,preview).includes((s.left+preview.f.extra)+' sections · '));

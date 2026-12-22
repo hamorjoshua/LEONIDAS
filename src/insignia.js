@@ -2,6 +2,8 @@ import {glyphs} from './glyphs.js';
 
 // Line drawings use the same 24-unit grid as the original toolbar.
 const emblems={
+  zoomIn:'M17 17l5 5M10 2a8 8 0 1 0 .01 0M6 10h8M10 6v8',
+  zoomOut:'M17 17l5 5M10 2a8 8 0 1 0 .01 0M6 10h8',
   book:'M6 3h13v18H6A2 2 0 0 1 4 19V5a2 2 0 0 1 2-2M4 19a2 2 0 0 1 2-2h13M9 7h6M9 11h4',
   map:'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16',
   people:'M8 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M1 20v-1q0-5 7-5t7 5v1M16 4a4 4 0 0 1 0 8M17 14q6 0 6 6',

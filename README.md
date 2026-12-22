@@ -8,7 +8,11 @@ In campaign 638, start on the ridge and retreat **down the map**. Red forces app
 
 Tap a road or its sign to plan a route. The direct road delivers guns. A detour can bring a scattered regiment back. Try a few orders and watch the rear guard, enemy strength and gold movement arrow change. Tap the outcome beside **Issue order** for the full forecast. On phones, **All orders** opens the full list alongside the rear guard.
 
-Only **Issue order** spends a turn. Your choice of road holds until the next junction. The wagon travels down one map, leaving a red trail behind it. At each junction the signs move to the next pair of roads. Tap an earlier or future road for the itinerary. At the river, the view closes in on the bridge. **Wave size** counts everyone crossing by bridge and ferry together. A ferry automatically takes the last regiment still in the column. Regiments on the far bank are already safe.
+Only **Issue order** spends a turn. Your choice of road holds until the next junction. The wagon travels down one map, leaving a red trail behind it. At each junction the signs move to the next pair of roads. Tap an earlier or future road for the itinerary.
+
+Tap the bridge or **Bridge 4×** to inspect the area inside the red corners. The inset shows the enlarged area in red and your column in blue. Tap **Full map** to pull back. The view zooms in automatically at the end of Road III. Looking around preserves your planned order and takes no time.
+
+At the river, **Wave size** counts everyone crossing by bridge and ferry together. A ferry automatically takes the last regiment still in the column. Regiments on the far bank are already safe.
 
 - The **laurel** opens the itinerary, seed picker, verified random campaigns, replay and recent results. The turn counter opens the itinerary directly.
 - **Army roll** lists all twelve regiments and their assignments. Each arm uses the same painted miniature on the map and in the roll.

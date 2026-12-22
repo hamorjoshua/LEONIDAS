@@ -1,9 +1,9 @@
-import {situation,roadCaption,signPosition} from './march-map.js';
+import {situation,roadCaption,signPosition,locator,WIDTH,HEIGHT,center,riverY,bridgeWindow,magnification,lastJunction} from './march-map.js';
 import {active,won} from '../sim/campaign.js';
 import {ico,crest,finishes} from './insignia.js';
 import {miniature} from './miniatures.js';
 import {arms,foes,roadNames,jobs,projects,weather,ordinal,nameOf,hasKit,
-  showCount,ids,capitalize,endTitle,endReason} from './retreat-model.js';
+  showCount,ids,capitalize,endTitle,endReason,roadOrdinal} from './retreat-model.js';
 
 export const button=(doThis,title,glyph,cls='')=>`<button class="${cls}" data-do="${doThis}">${glyph?ico(glyph):''}<span>${title}</span></button>`;
 export const mast=`${finishes}<div class="wrap mast-inner">
@@ -29,7 +29,28 @@ function counters(s) {
   return `<section class="metrics"><div class="wrap">${cells.map(([ic,label,n,max,page,style])=>
     `<button data-do="${page}" class="${style}">${ico(ic)}<span>${label}</span><b>${n}${max?`<small>/${max}</small>`:''}</b></button>`).join('')}</div></section>`;
 }
-function atlas(p,v) {
+function mapLens(p,journal){
+  const {roads,ink,point}=locator(p,journal);
+  const {x,y,width,height}=bridgeWindow;
+  return `<span aria-hidden="true" class="lens-frame" style="left:${x*100/WIDTH}%;top:${y*100/HEIGHT}%;width:${width*100/WIDTH}%;height:${height*100/HEIGHT}%"></span>
+    <button class="map-lens" data-do="zoom">
+      <span class="zoom-in">${ico('zoomIn')} Bridge ${magnification}×</span>
+      <span class="zoom-out">
+        <svg aria-hidden="true" class="locator" viewBox="0 0 ${WIDTH} ${HEIGHT}">
+          <path d="M0 ${riverY}H${WIDTH}" stroke="#81949b" stroke-width="22"/>
+          <g fill="none" stroke="#695842" stroke-width="8" stroke-linejoin="round">
+            <path d="M${center} ${lastJunction}V${HEIGHT}"/>
+            ${roads.map(points=>`<polyline points="${points}"/>`).join('')}
+            <polyline points="${ink}" stroke="#a22b19" stroke-width="12"/>
+          </g>
+          <rect x="${x}" y="${y}" width="${width}" height="${height}" fill="#b328161a" stroke="#ab2114" stroke-width="12"/>
+          <circle cx="${point[0]}" cy="${point[1]}" r="18" fill="#092c5c" stroke="#fff2b4" stroke-width="6"/>
+        </svg>
+        <b>${ico('zoomOut')} Full map</b>
+      </span>
+    </button>`;
+}
+function atlas(p,v,journal) {
   const {s,f,fronts}=p;
   const roads=s.leg<3;
   const detail=roads?(fronts.length===2?(f.route?'Rally 1':'Field guns'):showCount(s.left,'section')+' left'):
@@ -38,6 +59,7 @@ function atlas(p,v) {
     <div class="atlas" style="--fork:${signPosition(s.leg)}%">
       <div class="sheet" role="img" aria-label="${v.summary}"></div>
       <p class="fallback">${v.summary}</p>
+      ${mapLens(p,journal)}
       ${fronts.length===2?fronts.map(r=>`<button class="road-sign" data-terrain="${r.type}" data-do="route" data-n="${r.route}" aria-pressed="${f===r}" aria-label="${roadNames[r.type]} · ${r.route?'Detour, recover one straggler':'Direct, gain field guns'} · ${s.left+r.extra} sections"><b>${roadNames[r.type]}</b><span>${showCount(s.left+r.extra,'section')}</span></button>`).join(''):''}
     </div>
     <div class="map-foot">
@@ -49,6 +71,20 @@ function atlas(p,v) {
       ${button('advice','Advice','quill','more-orders')}
       ${roads?button('orders','All orders','book-open','more-orders'):button('army','Army','people','more-orders')}
     </div>
+  </section>`;
+}
+function inspection(p){
+  const {s,a,wave}=p,atRiver=s.leg===3;
+  const title=atRiver?'The march to the river':'The river crossing · '+magnification+'×';
+  const where=atRiver?'At the bridge':roadCaption(p);
+  const order=jobs[a.op]+(a.unit>=0?' · '+nameOf(s,a.unit):'')+(a.op==='equip'?' / '+nameOf(s,a.target):'');
+  return `<section class="inspection">
+    <h3>${title}</h3>
+    <p>${atRiver?'The red trail shows the roads you took. Your army is at the crossing.':
+      `The bridge takes ${showCount(s.map.bridgeWidth,'regiment')} per wave. ${s.pontoon?'The ferry can carry one more.':s.posted.some(t=>t.job==='pontoon')?'Your pioneers are building the ferry.':'A pontoon adds one ferry place.'}`}</p>
+    <div class="section-title"><b>${where}</b><span>Turn ${s.turn+1}</span></div>
+    <p>${order} · ${wave?wave.split:p.advance}</p>
+    <button class="outline" data-do="zoom">${ico(atRiver?'zoomIn':'zoomOut')} Back to ${atRiver?'the bridge':'Road '+roadOrdinal[s.leg]}</button>
   </section>`;
 }
 export const portrait=arm=>miniature(arm,'portrait');
@@ -175,9 +211,10 @@ export function board(game,p) {
   const s=game.s;
   if(s.result)return hero(s)+endgame(game);
   const v=situation(p);
-  return counters(s)+`<div class="wrap command-board">
-    <div class="map-side">${atlas(p,v)}${lastReport(game.journal.at(-1))}</div>
+  return counters(s)+`<div class="wrap command-board" data-view="${p.wave?'bridge':'march'}">
+    <div class="map-side">${atlas(p,v,game.journal)}${lastReport(game.journal.at(-1))}</div>
     ${orderPanel(p,v)}
+    ${inspection(p)}
     <div class="mobile-log">${lastReport(game.journal.at(-1))}</div>
   </div>`;
 }
