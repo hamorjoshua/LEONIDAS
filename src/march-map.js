@@ -99,8 +99,7 @@ export function columnPoint(way,progress,behind=0,incoming) {
   return path.at((y-path.start)/(path.end-path.start));
 }
 
-// All distances are on the same printed map. Keep the pursuit clear of
-// the inset and show enough of the road ahead to read the movement arrow.
+// Space the pursuit and leave room for the movement arrow on the road ahead.
 // The camera depends on committed position, never the size of a draft move.
 export function fieldLayout(trail,progress){
   const way=trail.at(-1),previous=trail.at(-2);
@@ -120,8 +119,7 @@ export function fieldLayout(trail,progress){
   return {area,point:[x,y],
     column:[(x-left)*magnification,292],
     guard:[clamp((gx-left)*magnification,84,304),160],
-    enemy:[clamp((ex-left)*magnification,84,304),60],
-    insetLeft:(ex-left)*magnification>210};
+    enemy:[clamp((ex-left)*magnification,84,304),60]};
 }
 
 // A single trail from the march's start, including the currently previewed
@@ -133,29 +131,15 @@ export function marchTrail(paths,p,journal) {
   });
 }
 
-// The little map in the close-up uses the actual roads, including the
-// distance already covered on the current road. No projected move is inked.
-export function locator(p,journal) {
-  const paths=roadsFor(p.s.map);
-  const trail=marchTrail(paths,p,journal);
-  const leg=p.s.leg;
-  const progress=movement(p,journal)?.from;
-  const {point,area}=leg===3?{point:[center,riverY],area:bridgeWindow}:fieldLayout(trail,progress);
-  const poly=(way,end=1)=>Array.from({length:21},(_,i)=>way.at(i*end/20).map(Math.round).join(',')).join(' ');
-  const ink=trail.map((way,i)=>poly(way,i===leg?progress:1));
-  if(leg===3)ink.push(point.join(','));
-  return {roads:paths.flat().map(way=>poly(way)),approach:poly({at:approachAt}),ink:ink.join(' '),point,area};
-}
-
-export function roadTap(paths,s,x,y) {
+export function roadTap(paths,s,x,y,scale=1) {
   for (const [leg,pair] of paths.entries()) {
     if(y<pair[0].start+3||y>pair[0].end-3)continue;
-    if (Math.abs(y-(pair[0].start+pair[0].end)/2)<15&&
+    if (scale<=1.4&&Math.abs(y-(pair[0].start+pair[0].end)/2)<15&&
         (Math.abs(x-67)<49||Math.abs(x-323)<49)) {
       return leg===s.leg&&s.route<0?{action:'route',n:Number(x>center)}:{action:'overview'};
     }
     const distance=pair.map(t=>Math.min(...t.path.map(([a,b])=>Math.hypot(x-a,y-b))));
-    if(Math.min(...distance)>26)return null;
+    if(Math.min(...distance)>Math.max(5,26/scale))return null;
     if(leg!==s.leg||s.route>=0)return {action:'overview'};
     return {action:'route',n:distance[0]<distance[1]?0:1};
   }

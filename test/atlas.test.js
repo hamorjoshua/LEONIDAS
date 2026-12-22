@@ -9,7 +9,7 @@ import {scenery,aspect} from '../src/map-scenery.js';
 import {board} from '../src/retreat-board.js';
 import {groups,overview} from '../src/retreat-panels.js';
 import {roadsFor,columnPoint,movement,situation,center,riverY,roadTap,marchTrail,
-  WIDTH,HEIGHT,locator,cameraAt,frameAt,bridgeTap,onSheet,bridgeWindow,crossingY,lastJunction,
+  WIDTH,HEIGHT,cameraAt,frameAt,bridgeTap,onSheet,bridgeWindow,crossingY,lastJunction,
   fieldLayout,initialView,magnification} from '../src/march-map.js';
 
 const sorted=ids=>ids.slice().sort((a,b)=>a-b);
@@ -53,7 +53,7 @@ test('the close view tracks the wagon at bridge scale on both sides of every for
         if(prior)assert.deepEqual(fieldLayout([prior],1),fieldLayout(trail,0));
         let lastY=-1;
         for(let step=0;step<=40;step++){
-          const {area,point,column,guard,enemy,insetLeft}=fieldLayout(trail,step/40);
+          const {area,point,column,guard,enemy}=fieldLayout(trail,step/40);
           assert.equal(area.width,bridgeWindow.width);
           assert.equal(area.height,bridgeWindow.height);
           assert.ok(area.x>=0&&area.x+area.width<=WIDTH);
@@ -66,7 +66,7 @@ test('the close view tracks the wagon at bridge scale on both sides of every for
           assert.ok(column[0]>=107&&column[0]<=WIDTH-107);
           assert.ok(guard[0]>=80&&guard[0]<=WIDTH-80);
           assert.ok(enemy[0]>=80&&enemy[0]<=WIDTH-80);
-          assert.ok(insetLeft ? enemy[0]-64>WIDTH*.29 : enemy[0]+64<WIDTH*.71);
+          assert.ok(enemy[0]-64>0&&enemy[0]+64<WIDTH);
           assert.ok(enemy[1]<guard[1]&&guard[1]<column[1]);
         }
       }
@@ -74,7 +74,7 @@ test('the close view tracks the wagon at bridge scale on both sides of every for
   }
 });
 
-test('only route choices reopen the map, including on a resumed campaign',()=>{
+test('only route choices automatically open the map on a resumed campaign',()=>{
   const game=restore(638);
   const forks=[];
   for(const {order} of play(638,adaptive,{trace:true,horizon:3}).moves){
@@ -87,45 +87,47 @@ test('only route choices reopen the map, including on a resumed campaign',()=>{
       forks.push(s.leg);
       assert.equal(p.fronts.length,2);
       const other=draft(s,{route:1-order.route});
-      assert.deepEqual(locator(p,journal).area,locator(other,journal).area);
+      const paths=roadsFor(s.map);
+      const area=preview=>fieldLayout(marchTrail(paths,preview,journal),movement(preview,journal).from).area;
+      assert.deepEqual(area(p),area(other));
       assert.match(board(game,p),/Compare roads/);
-      assert.match(board(game,p),/Change road/);
+      assert.equal(overview(game,p).match(/data-do="route"/g).length,2);
+      assert.equal(board(game,p).match(/class="road-sign"/g).length,2);
       assert.deepEqual(record(game),saved);
     }else{
       assert.equal(view,s.leg===3?'bridge':'field');
       assert.equal(p.fronts.length,1);
-      assert.doesNotMatch(board(game,p),/Compare roads|Change road/);
+      assert.doesNotMatch(board(game,p),/Compare roads|class="road-sign"/);
+      assert.doesNotMatch(overview(game,p),/data-do="route"/);
     }
     commit(game,order);
   }
   assert.deepEqual(forks,[0,1,2]);
 });
 
-test('the locator follows committed positions through all three roads, every wave and reload',()=>{
+test('every leg and wave has a continuous map without camera buttons',()=>{
   const game=restore(638),paths=roadsFor(game.s.map);
   const seen=new Set();
   for(const {order} of play(638,adaptive,{trace:true,horizon:3}).moves){
     const saved=structuredClone(game);
     const preview=draft(game.s,order),leg=game.s.leg;
-    const position=locator(preview,game.journal);
     const html=board(game,preview);
     seen.add(leg);
-    assert.equal(position.roads.length,6);
-    assert.match(html,/Bridge/);
-    assert.match(html,/Full map/);
+    assert.match(html,/aria-describedby="map-help"/);
+    assert.doesNotMatch(html,/map-lens|Change road|Full map|data-do="(zoom|compare|bridge|column)"/);
+    assert.match(html,/class="army-frame"/);
+    const reload=restore(saved.s.map.seed,saved.moves);
+    const resume=draft(reload.s);
+    assert.deepEqual(movement(resume,reload.journal)?.from,movement(preview,game.journal)?.from);
     if(leg===3){
-      assert.deepEqual(position.point,[center,riverY]);
       assert.match(html,/data-view="bridge"/);
-      assert.match(html,/Back to the bridge/);
     }else{
       const {from}=movement(preview,game.journal);
-      assert.deepEqual(position.point,columnPoint(paths[leg][order.route],from));
-      assert.deepEqual(position.area,fieldLayout(marchTrail(paths,preview,game.journal),from).area);
+      const current=fieldLayout(marchTrail(paths,preview,game.journal),from);
+      assert.deepEqual(current.point,columnPoint(paths[leg][order.route],from));
+      assert.deepEqual(current.area,fieldLayout(marchTrail(paths,resume,reload.journal),from).area);
       assert.ok(html.includes('data-view="'+(game.s.route<0?'map':'field')+'"'));
-      assert.match(html,/Back to Road/);
     }
-    const reload=restore(saved.s.map.seed,saved.moves);
-    assert.deepEqual(locator(draft(reload.s),reload.journal),position);
     assert.deepEqual(game,saved);
     assert.deepEqual(preview.a,order);
     commit(game,order);

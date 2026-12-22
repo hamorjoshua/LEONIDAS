@@ -88,7 +88,11 @@ export function overview(game,p) {
       return info('Road '+roadOrdinal[k]+(k===s.leg&&!s.result?' · Current':''),roads.map((r,i)=>{
         const picked=entry?.order.route===i,selected=!entry&&k===s.leg&&p?.a.route===i;
         const length=picked&&s.leg===k?showCount(s.left,'section')+' left':showCount(distance+r.extra,'section');
-        return `<div class="itinerary ${picked||selected?'current':''}">${mark(r.type)}<span><b>${roadNames[r.type]} · ${i?'Detour':'Direct'}${picked?' · Taken':selected?' · Planned':''}</b><small>${length} · ${i?'Recover a straggler':'Deliver a battery'}</small></span></div>`;
+        const option=k===s.leg&&s.route<0?p?.fronts[i]:null;
+        const cls='itinerary'+(picked||selected?' current':'');
+        const label=`${mark(r.type)}<span><b>${roadNames[r.type]} · ${i?'Detour':'Direct'}${picked?' · Taken':selected?' · Planned':''}</b><small>${length} · ${i?'Recover a straggler':'Deliver a battery'}</small></span>`;
+        if(!option)return `<div class="${cls}">${label}</div>`;
+        return `<button class="${cls}" data-do="route" data-n="${i}" aria-pressed="${selected}">${label}${ico('chevron-right')}</button>`;
       }).join(''));
     }).join('')+
     '<p>Excess movement shortens both roads at the next junction. Distances include any ground already gained.</p>'+
@@ -151,9 +155,9 @@ export function campaigns(game,history) {
 export const guide=
   '<div class="actions">'+button('journal','Journal','book','outline')+button('campaign','Campaigns','map','outline')+'</div>'+
   miniatureRow('horse','Bring seven home','Lead twelve regiments over three roads. Get at least seven across the river and destroy the bridge by the deadline. If you eliminate every pursuer first, the organized troops escape automatically. Both endings require seven survivors.')+
-  section('Choose a road','At each fork the map pulls back. Compare the length, reward and opening attack on each road. Tap a sign or the panel below the map to follow that road. Change road lets you compare again until you issue an order.')+
+  section('Choose a road','At each fork the map pulls back. Compare the distance, reward and opening attack on each road. Tap a road or a route card to preview it. To switch, pinch back out and tap the other road, or pick it in the itinerary. Your first order on a road locks it in.')+
   section('Follow the column','Retreat down the page. The enemy approaches from above in red. Each rear guard figure represents one point of strength. Several can belong to one regiment. The figures around the wagon are the regiments waiting in the column. Tap a figure to identify it or a plate to inspect the formation. The gold arrow shows the proposed move. The red trail marks the ground already covered.')+
-  section('Look ahead','Tap Full map to see the route. The red corners frame your view. Tap Column to return, or Bridge to inspect the river. On the inset, the blue dot marks your column and the red rectangle shows where you are looking. Scouting preserves your order and costs no time. At the end of Road III the view follows the column to the bridge.')+
+  section('Explore the map','Pinch to zoom and drag with one finger to move across the paper. You can take over any camera movement, even during a march. Red corners mark your army from a distance. Scouting costs no turns and keeps your planned order. On a computer, use the wheel and drag, or focus the map and use the arrow keys, plus and minus, 0 for the whole map and Home to follow the army.')+
   section('Your first order','On a phone, the four keys below the map select quick orders. All orders opens the full list. The map previews each change to attack and defense. Tap the predicted outcome beside Issue order for the full forecast. Only issuing an order advances time and locks the road.')+
   section('Keep the column moving','A regiment’s top-right number is its strength. Up to four regiments arrive from the front, three on a ford or causeway. Your assigned unit usually leaves the line. The rest defend in order until their strength covers the attack. Used troops rotate to the rear. You advance one section, plus one if the guard holds, plus any bonuses.')+
   section('When the line breaks','A shortfall scatters troops from the front of the waiting column. Cavalry can pick off stragglers and flankers can catch detached troops. A deep recoil can also bypass a pursuer. A deficit the column cannot cover, or fewer than four organized troops on the road, means a rout.')+

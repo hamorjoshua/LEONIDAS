@@ -4,7 +4,10 @@
 .theatre,.orders{outline:2px solid #c79858;outline-offset:-2px}
 .atlas{width:100%;position:relative;isolation:isolate;aspect-ratio:390/514;background:var(--vellum);container-type:inline-size;overflow:hidden}
 .atlas .sheet,.atlas canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
-.atlas-troops{touch-action:pan-y pinch-zoom;cursor:pointer}
+.atlas,.atlas button{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.atlas-troops{cursor:grab}
+.atlas-troops:active{cursor:grabbing}
+.atlas .sheet:focus-visible{outline-offset:-11px}
 .atlas:before,.atlas:after{content:'';position:absolute;top:0;bottom:0;left:0;width:2.55%;z-index:2;pointer-events:none;
  background:radial-gradient(circle at 49% 2%,#ffdc67 1px,#a24f06 3px,#422407 3.5px,transparent 4.4px),var(--grain),repeating-linear-gradient(83deg,#ff92272b,transparent 12px),linear-gradient(90deg,#532d14,#af5623 23%,#653016 42%,#9b4d1a 83%,#392113);
  box-shadow:inset -1px 0 #efad57,1px 0 4px #42200a99}
@@ -14,35 +17,18 @@
 .art-error .fallback{display:block;position:absolute;inset:3% 8% auto;text-align:center;font-size:14px}
 .pickwave small{display:block;font-size:12px}
 .order-change{order:1;width:100%;padding:5px 9px;font-weight:600;color:var(--red);text-align:center}
-.resolving :is(.road-sign,.map-lens,.inspect-bridge),.moving-lens :is(.road-sign,.map-lens,.inspect-bridge){opacity:0}
-.moving-lens{pointer-events:none}
-.command-board:not([data-view=map]) :is(.road-sign,.zoom-in,.inspect-bridge),
-.command-board:not([data-view=map]):not(.moving-lens) .lens-frame,
-[data-view=map] .zoom-out,.command-board:not([data-view=field]) .change-road,
-.fork[data-view=map] .map-lens{display:none}
-.lens-frame{position:absolute;pointer-events:none;
+/* The camera and the player's current decision are independent. */
+#game{overflow-anchor:none}
+.resolving .atlas{pointer-events:auto}
+.resolving .road-sign{visibility:hidden}
+.army-frame{position:absolute;pointer-events:none;
  background:linear-gradient(currentColor,currentColor) left top/15% 2px,linear-gradient(currentColor,currentColor) right top/15% 2px,
  linear-gradient(currentColor,currentColor) left bottom/15% 2px,linear-gradient(currentColor,currentColor) right bottom/15% 2px,
  linear-gradient(currentColor,currentColor) left top/2px 12%,linear-gradient(currentColor,currentColor) right top/2px 12%,
  linear-gradient(currentColor,currentColor) left bottom/2px 12%,linear-gradient(currentColor,currentColor) right bottom/2px 12%;
  background-repeat:no-repeat;color:#962616;filter:drop-shadow(0 1px 0 #fff4d6)}
-.map-lens,.inspect-bridge{position:absolute;right:4.7%;bottom:3.5%;font-size:clamp(14px,4.1cqw,19px);
- color:#fff1c8;background:var(--bar);border:1px solid #753307;border-radius:3px;
- box-shadow:0 2px 3px #461e0a70,inset 0 0 0 1.5px #edc775,inset 0 0 0 3px #553409;line-height:1.1}
-.inspect-bridge{min-height:max(41px,10.5cqw);padding:5px 2.6cqw}
-.fork[data-view=field] .return-map{display:none}
-.map-lens:active,.inspect-bridge:active{filter:brightness(1.23)}
-:is(.map-lens,.inspect-bridge) .ic{color:#ffcf63;stroke-width:2}
-.zoom-in,.zoom-out b{display:flex;align-items:center;justify-content:center;gap:4px}
-.zoom-in{min-height:max(42px,10.5cqw);padding:5px 2.5cqw}
-.command-board:not([data-view=map]) .map-lens{top:2%;bottom:auto;width:max(76px,21%);padding:4px}
-[data-view=field] .map-lens.left{left:4.7%;right:auto}
-[data-view=map]:not(.at-river) .map-lens{top:3%;bottom:auto}
-.zoom-out{display:block;width:100%}
-.zoom-out b{font-size:clamp(12px,3.4cqw,16px);gap:2px;padding:3px 0;white-space:nowrap}
-.locator{display:block;width:100%;height:19cqw;padding:1px;background:var(--vellum);border:1px solid #8a5820}
-.inspection,.route-choice,[data-view=map] .orders,[data-view=bridge]:not(.at-river) .orders{display:none}
-[data-view=map].fork .route-choice,[data-view=map]:not(.fork) .map-inspection,[data-view=bridge] .bridge-inspection{display:block;order:1;width:100%;padding:17px;background:var(--vellum);outline:2px solid #c79858;outline-offset:-2px}
+.route-choice,.comparing .orders{display:none}
+.comparing .route-choice{display:block;order:1;width:100%;padding:17px;background:var(--vellum);outline:2px solid #c79858;outline-offset:-2px}
 .route-choice .section-title{margin:0 0 10px;padding-bottom:5px;color:var(--navy)}
 .route-choice .section-title button{min-height:32px}
 .alternatives{display:grid;grid-template-columns:1fr 1fr;gap:9px}
@@ -50,10 +36,6 @@
 .alternatives b{font-size:20px}
 .alternatives small{font:600 14px/1.2 var(--serif);color:var(--blue)}
 .route-choice p{margin-top:10px;text-align:center}
-.inspection h3{font-size:24px}
-.inspection p{margin:8px 0 14px}
-.inspection .section-title{color:var(--navy);border-block:3px double var(--rule);padding-block:6px}
-.inspection .outline{width:100%;min-height:47px;font-size:19px}
 .road-sign{position:absolute;left:4.9%;top:var(--fork);transform:translateY(-50%);flex-direction:column;gap:0;min-height:12.4cqw;width:24.6%;font-size:4.65cqw;line-height:1.06;padding:4px}
 .road-sign:last-child{left:auto;right:4.9%}
 .road-sign span{font-size:3.25cqw;white-space:nowrap}
@@ -62,8 +44,8 @@
 .map-foot .ic{color:var(--bronze)}
 .map-name{text-align:left}
 .map-name b,.map-name small{display:block}
-.map-name .fork-detail,.fork[data-view=map] .map-name .road-detail{display:none}
-.fork[data-view=map] .map-name .fork-detail{display:block}
+.map-name .fork-detail,.comparing .map-name .road-detail{display:none}
+.comparing .map-name .fork-detail{display:block}
 .map-name small{font-size:12px}
 .last{margin-top:12px;padding:10px;width:100%;text-align:left;font-size:15px;line-height:1.37;font-weight:400}
 .last span{flex:1}
@@ -101,7 +83,7 @@
  .description{font-size:15px}
 }
 @media(max-width:900px){
- [data-view=map].fork .route-choice{padding:6px 9px 8px}
+ .comparing .route-choice{padding:6px 9px 8px}
  .route-choice .section-title{margin:0 0 4px;padding-bottom:1px;border:0}
  .route-choice h3{font-size:clamp(17px,4.65vw,21px)}
  .route-choice .section-title .link{display:none}
@@ -110,13 +92,6 @@
  .alternatives b{font-size:clamp(17px,4.6vw,21px)}
  .alternatives small{font-size:clamp(12px,3.4vw,16px)}
  .route-choice p{margin-top:6px;font-size:clamp(13px,3.7vw,16px)}
- [data-view=map]:not(.fork) .map-inspection,[data-view=bridge] .bridge-inspection{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px 7px;padding:10px 12px}
- .inspection h3{font-size:19px;grid-column:1/-1}
- .inspection p{font-size:14px;margin:0}
- .inspection p:first-of-type{grid-column:1/-1;padding-bottom:4px;border-bottom:1px solid var(--rule)}
- .inspection .section-title{border:0;margin:0;padding:0;font-size:15px}
- .inspection .section-title span{display:none}
- .inspection .outline{grid-column:2;grid-row:3/5;font-size:16px;padding:6px 10px}
  #board-scroll{background:var(--vellum)}
  .wrap{width:min(100%,520px)}
  .mast-inner{height:clamp(42px,11.8vw,54px)}

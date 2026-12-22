@@ -1,5 +1,6 @@
 import {WIDTH,HEIGHT,center,riverY,roadsFor,movement,situation,marchTrail,roadTap,
-  magnification,bridgeWindow,bridgeTap,cameraAt,lastJunction,fieldLayout,initialView} from './march-map.js';
+  magnification,bridgeWindow,bridgeTap,cameraAt,lastJunction,fieldLayout} from './march-map.js';
+import {bindMapInput,cameraPlan,followWagon,screenPoint,sheetPoint,visibleArea,whole} from './map-camera.js';
 import {scenery} from './map-scenery.js';
 import {brushes,ready} from './field-art.js';
 import {ordinal,jobs,roadNames,roadOrdinal} from './retreat-model.js';
@@ -61,17 +62,22 @@ function contact(b,p,v,k,hits,x,y,ex=center,field=false){
 
 // Project the selected order onto the printed road. Long moves continue
 // below the visible field, so stop the arrow at the last visible point.
-function trace(b,way,advance,progress,area){
+function trace(b,way,advance,progress,area,visible){
   const at=t=>{
     const [x,y]=way.at(t);
     return [(x-area.x)*magnification,(y-area.y)*magnification];
   };
-  const end=Math.min(advance.to,progress+49/(way.end-way.start));
+  const end=advance.to;
   if(end<=progress)return;
+  const left=(visible.x-area.x)*magnification,top=(visible.y-area.y)*magnification;
+  const right=left+visible.width*magnification,bottom=top+visible.height*magnification;
   const part=[];
   for(let i=0;i<=64;i++){
     const point=at(mix(progress,end,i/64));
-    if(point[0]<25||point[0]>WIDTH-25)break;
+    if(point[0]<left+22||point[0]>right-22||point[1]<top+12||point[1]>bottom-20){
+      if(part.length)break;
+      continue;
+    }
     part.push(point);
   }
   if(part.length<2)return;
@@ -79,7 +85,7 @@ function trace(b,way,advance,progress,area){
   for(let i=1;i<advance.total;i++){
     if(i/advance.total<=progress||i/advance.total> end)continue;
     const [x,y]=at(i/advance.total);
-    if(y>part.at(-1)[1])continue;
+    if(y<part[0][1]||y>part.at(-1)[1])continue;
     b.oval(x,y,3.3,3.3,'#793a13');
     b.oval(x,y,2.1,2.1,'#fff1a9');
   }
@@ -93,9 +99,7 @@ function trace(b,way,advance,progress,area){
 function retreat(b,p,v,k,hits,layout,demolished){
   const {s,a}=p;
   const [x,y]=layout.column,[gx,gy]=layout.guard,[ex]=layout.enemy;
-  // A second rank reaches into the same band as the inset.
-  const gxSafe=layout.insetLeft?Math.max(178,gx):Math.min(212,gx);
-  contact(b,p,v,k,hits,v.figures.length>6?gxSafe:gx,gy,ex,true);
+  contact(b,p,v,k,hits,gx,gy,ex,true);
   if(demolished)b.terrain(15,ex+(ex<165?1:-1)*79,49,31);
   const detached=v.onDuty;
   if(detached.length){
@@ -176,9 +180,9 @@ function crossing(b,p,v,k,hits){
   caption(b,hits,'army',center,496,s.safe.length+' safe  ·  7 required',s.safe.length>=7?green:blue);
 }
 
-// The cached terrain is a single sheet. Crop it for either camera, then
+// The cached terrain is a single sheet. Crop it to the visible area, then
 // draw the live formation at screen resolution on the same coordinates.
-let surfaces,instance;
+let surfaces,instance,input;
 function resize(canvas,width) {
   const height=Math.round(width*HEIGHT/WIDTH);
   if(canvas.width!==width||canvas.height!==height){
@@ -191,7 +195,8 @@ function resize(canvas,width) {
   return c;
 }
 
-export function attachAtlas(main,p,journal,choose,previousView) {
+export function attachAtlas(main,p,journal,choose,reason='reset'){
+  const previous=reason==='reset'?null:instance?.snapshot();
   instance?.stop();
   instance=null;
   const sheet=main.querySelector('.atlas .sheet');
@@ -202,39 +207,52 @@ export function attachAtlas(main,p,journal,choose,previousView) {
     }
     return;
   }
+  input??=bindMapInput(main,()=>instance);
   surfaces??={canvas:document.createElement('canvas'),backdrop:document.createElement('canvas')};
   const {canvas,backdrop}=surfaces;
   canvas.className='atlas-troops';
   sheet.append(canvas);
   const {s}=p;
-  const board=sheet.closest('.command-board'),lens=board.querySelector('.map-lens');
-  const corners=board.querySelector('.lens-frame');
+  const board=sheet.closest('.command-board');
+  const corners=board.querySelector('.army-frame');
+  const signs=[...board.querySelectorAll('.road-sign')];
   const atBridge=s.leg===3,normal=atBridge?'bridge':'field';
   const paths=roadsFor(s.map),trail=marchTrail(paths,p,journal);
   const advance=movement(p,journal);
   const demolished=journal.at(-1)?.order.op==='burn';
   const v=situation(p);
   const hits=[];
-  let loaded=false,ctx,elapsed=0,frame,active=true,travelling=false;
-  // A fork opens the map. Selecting a road, including a proposed staff
-  // order, always returns to the field without locking the choice.
-  const initial=previousView?normal:initialView(s);
-  let view=previousView||initial;
+  let loaded=false,ctx,elapsed=0,orderFrame,cameraFrame,paintFrame,active=true;
+  const plan=cameraPlan(s,p.f.route,previous,reason);
+  const {comparing}=plan;
+  board.classList.toggle('comparing',comparing);
+  let follow=plan.target===normal,interrupted=false;
+  let pose=previous?.pose??targetPose(plan.target);
   const reduced=()=>document.hidden||matchMedia('(prefers-reduced-motion:reduce)').matches;
-  function updateBoard(mode){
-    board.dataset.view=mode;
-    const name=mode==='map'?'Full march map':mode==='field'?'Marching column':'Bridge inspection';
-    sheet.setAttribute('aria-label',mode==='bridge'&&atBridge?v.summary:name+'. '+v.summary);
-    // When scouting ahead, the dot stays with the column while the
-    // rectangle moves to the river. Both use the same sheet coordinates.
-    const formation=procession();
-    const area=windowFor(mode,formation);
-    lens.classList.toggle('left',mode==='field'&&formation.insetLeft);
-    const rect=lens.querySelector('.locator rect');
-    rect.setAttribute('x',area.x);
-    rect.setAttribute('y',area.y);
+  const bounds=()=>sheet.getBoundingClientRect();
+  function updateBoard(){
+    const view=follow?normal:pose.scale===1?'map':'free';
+    if(board.dataset.view!==view)board.dataset.view=view;
+    const name=follow?'Marching column':view==='map'?'Full march map':'Retreat map';
+    sheet.setAttribute('aria-label',follow&&atBridge?v.summary:name+'. '+v.summary);
   }
-  updateBoard(initial);
+  function updateMarkers(formation){
+    const box=formation?.area??bridgeWindow;
+    const {x,y,scale}=pose;
+    const wide=scale<=1.4;
+    corners.hidden=!wide;
+    if(wide){
+      corners.style.cssText=`left:${(box.x*scale+x)*100/WIDTH}%;top:${(box.y*scale+y)*100/HEIGHT}%;width:${box.width*scale*100/WIDTH}%;height:${box.height*scale*100/HEIGHT}%`;
+    }
+    signs.forEach((sign,i)=>{
+      const sx=(i?323:67)*scale+x,sy=paths[s.leg][i].at(.5)[1]*scale+y;
+      sign.hidden=!wide||sx<51||sx>WIDTH-51||sy<28||sy>HEIGHT-28;
+      if(!sign.hidden){
+        sign.style.left=(sx/WIDTH*100-12.3)+'%';
+        sign.style.top=sy/HEIGHT*100+'%';
+      }
+    });
+  }
   function procession(){
     if(atBridge)return null;
     const progress=mix(advance.from,advance.to,stepAt(elapsed,.03,1));
@@ -243,67 +261,64 @@ export function attachAtlas(main,p,journal,choose,previousView) {
     const shortMove=distance>0&&distance<55?way.at(advance.to):null;
     return {...fieldLayout(trail,progress),progress,shortMove};
   }
-  function windowFor(mode,formation){
-    return mode==='bridge'||atBridge?bridgeWindow:formation.area;
+  function targetPose(target){
+    return target==='map'?whole:cameraAt(1,target==='bridge'?bridgeWindow:procession().area);
   }
-  function poseFor(mode,formation){
-    return cameraAt(mode==='map'?0:1,windowFor(mode,formation));
-  }
-  function draw(k,camera=null,focus=null){
+  function draw(k){
     elapsed=k;
     hits.length=0;
     if(!ctx)return;
     const formation=procession();
-    const pose=camera??poseFor(view,formation);
     const {scale,x,y}=pose;
-    const detail=!travelling&&view!=='map';
-    const field=detail&&view==='field';
-    const river=detail&&view==='bridge';
-    const box=focus??windowFor(normal,formation);
-    if(!detail){
-      corners.style.cssText=`left:${(box.x*scale+x)*100/WIDTH}%;top:${(box.y*scale+y)*100/HEIGHT}%;width:${box.width*scale*100/WIDTH}%;height:${box.height*scale*100/HEIGHT}%`;
-    }
+    const visible=visibleArea(pose);
+    updateMarkers(formation);
+    const detail=scale>=2.35;
     ctx.save();
     ctx.transform(scale,0,0,scale,x,y);
     ctx.drawImage(backdrop,0,0,WIDTH,HEIGHT);
     const b=brushes(ctx);
-    b.sceneryPass(surfaces.pieces,{x:-x/scale,y:-y/scale,width:WIDTH/scale,height:HEIGHT/scale});
+    b.sceneryPass(surfaces.pieces,visible);
     const stroke=1.85/Math.sqrt(scale);
     for(const way of trail.slice(0,s.leg))b.line(way.path,'#954533',stroke);
     if(atBridge)b.line([[center,lastJunction],[center,riverY]],'#954533',stroke);
     if(formation){
       const current=trail.at(-1);
       if(formation.progress>0)b.line(Array.from({length:65},(_,i)=>current.at(formation.progress*i/64)),'#954533',stroke);
-      else if(view==='map'&&!travelling){
+      else if(!detail){
         ctx.save();
         ctx.setLineDash([4,4]);
-        b.line(current.path,'#a32d1b',2);
+        b.line(current.path,'#a32d1b',2/Math.sqrt(scale));
         ctx.restore();
       }
     }
-    // The bridge and the column use identical transforms. Their miniatures
-    // get smaller together as we pull out to compare the two roads.
-    function inWindow(area,show,paint){
+    // The two formations are authored at 4x. Store hit boxes on the sheet
+    // so the bridge and marching army can be inspected in the same frame.
+    function inWindow(area,paint){
       ctx.save();
       ctx.translate(area.x,area.y);
       ctx.scale(1/magnification,1/magnification);
       const brush=brushes(ctx);
-      if(!show)brush.plaque=()=>0;
-      paint(brush);
+      if(!detail)brush.plaque=()=>0;
+      const local=[];
+      paint(brush,local);
+      if(detail)for(const t of local){
+        hits.push({...t,x:area.x+t.x/magnification,y:area.y+t.y/magnification,
+          w:t.w/magnification,h:t.h/magnification});
+      }
       ctx.restore();
     }
-    inWindow(bridgeWindow,river,brush=>crossing(brush,p,v,k,river?hits:atBridge?[]:null));
+    inWindow(bridgeWindow,(brush,local)=>crossing(brush,p,v,k,detail||atBridge?local:null));
     if(formation){
-      inWindow(formation.area,field,brush=>{
-        if(field)trace(brush,trail.at(-1),advance,formation.progress,formation.area);
-        retreat(brush,p,v,k,field?hits:[],formation,demolished);
+      inWindow(formation.area,(brush,local)=>{
+        if(detail)trace(brush,trail.at(-1),advance,formation.progress,formation.area,visible);
+        retreat(brush,p,v,k,local,formation,demolished);
       });
     }
-    if(view==='map'&&!travelling){
+    if(scale<=1.4){
       for(const [i,pair] of paths.entries()){
-        if(i===s.leg&&s.route<0)continue;
         for(const t of pair){
-          b.text(roadOrdinal[i]+' · '+roadNames[t.type],t.lane?325:65,(t.start+t.end)/2,14.5);
+          if(i===s.leg&&signs.length&&!signs[t.lane].hidden)continue;
+          b.text(roadOrdinal[i]+' · '+roadNames[t.type],t.lane?325:65,(t.start+t.end)/2,14.5/scale);
         }
       }
       if(atBridge)caption(b,hits,'army',center,349,s.safe.length+' safe  ·  7 required',s.safe.length>=7?green:blue);
@@ -337,99 +352,105 @@ export function attachAtlas(main,p,journal,choose,previousView) {
     ctx=null;
     layout();
   }
-  function travel(target,finish){
-    if(!active||travelling)return;
-    const from=view,formation=procession();
-    const a=poseFor(from,formation),b=poseFor(target,formation);
-    const focus=windowFor(target==='map'?from:target,formation);
-    function arrived(){
-      travelling=false;
-      board.classList.remove('moving-lens');
-      if(finish)return finish();
-      view=target;
-      updateBoard(view);
+  // Camera travel can be interrupted at any frame. An order has its own
+  // animation clock and always completes, even while the map is dragged.
+  function move(next){
+    cancelAnimationFrame(cameraFrame);
+    if(main.classList.contains('resolving'))interrupted=true;
+    const changed=follow||(pose.scale===1)!==(next.scale===1);
+    follow=false;
+    pose=next;
+    if(changed)updateBoard();
+    if(!paintFrame)paintFrame=requestAnimationFrame(()=>{
+      paintFrame=0;
       draw(elapsed);
-      if(board.contains(document.activeElement)&&!document.activeElement.getClientRects().length){
-        const visible=target==='map'&&p.fronts.length===2?board.querySelector('.road-sign'):lens;
-        visible.focus({preventScroll:true});
-      }
+    });
+  }
+  function travel(target){
+    cancelAnimationFrame(cameraFrame);
+    const start=performance.now(),from=pose,to=targetPose(target);
+    follow=target===normal;
+    function arrived(){
+      pose=to;
+      updateBoard();
+      draw(elapsed);
     }
-    if(!ctx||reduced()||from===target)return arrived();
-    travelling=true;
-    board.classList.add('moving-lens');
-    const start=performance.now();
-    const tick=now=>{
-      const t=ease(clamp((now-start)/570,0,1));
+    if(!ctx||reduced()||from.scale===to.scale&&from.x===to.x&&from.y===to.y)return arrived();
+    updateBoard();
+    function tick(now){
+      const t=ease(clamp((now-start)/480,0,1));
       if(t>=1)return arrived();
-      draw(elapsed,{scale:mix(a.scale,b.scale,t),x:mix(a.x,b.x,t),y:mix(a.y,b.y,t)},focus);
-      frame=requestAnimationFrame(tick);
-    };
-    frame=requestAnimationFrame(tick);
+      pose={scale:mix(from.scale,to.scale,t),x:mix(from.x,to.x,t),y:mix(from.y,to.y,t)};
+      draw(elapsed);
+      cameraFrame=requestAnimationFrame(tick);
+    }
+    cameraFrame=requestAnimationFrame(tick);
   }
   function tap(event){
-    if(!active||elapsed||travelling)return;
-    const r=canvas.getBoundingClientRect();
-    const x=(event.clientX-r.left)*WIDTH/r.width,y=(event.clientY-r.top)*HEIGHT/r.height;
-    if(view==='map'&&bridgeTap(x,y,atBridge))return choose('bridge');
+    if(!active||elapsed||!ctx)return;
+    const screen=screenPoint({x:event.clientX,y:event.clientY},bounds());
+    const {x,y}=sheetPoint(pose,screen);
     const hit=hits.filter(t=>Math.abs(t.x-x)<=t.w&&Math.abs(t.y-y)<=t.h)
       .sort((a,b)=>a.w*a.h-b.w*b.h)[0];
     if(hit)return choose(hit.action,hit.n);
-    if(view==='map'){
-      if(!atBridge){
-        const box=procession().area;
-        if(x>=box.x&&x<=box.x+box.width&&y>=box.y&&y<=box.y+box.height&&
-           (s.route>=0||y<=trail.at(-1).start))return choose('column');
-      }
-      const road=roadTap(paths,s,x,y);
-      if(road)choose(road.action,road.n);
+    if(bridgeTap(x,y,atBridge))return choose('overview');
+    if(!atBridge&&pose.scale<2.35){
+      const {point:[cx,cy]}=procession();
+      if(Math.abs(x-cx)<22&&y>=cy-50&&y<=cy+3)return choose('army');
     }
+    const road=roadTap(paths,s,x,y,pose.scale);
+    if(road)choose(road.action,road.n);
   }
-  canvas.addEventListener('click',tap);
   for(const layer of [canvas,backdrop]){
     layer.addEventListener('contextlost',failed);
     layer.addEventListener('contextrestored',restoreCanvas);
   }
   const observer=new ResizeObserver(layout);
   observer.observe(sheet);
+  updateBoard();
   ready.then(()=>{
     if(!active)return;
     loaded=true;
     layout();
-    if(previousView&&view!==initial)travel(initial);
-  },()=>{if(active){failed();view=initial;updateBoard(view)}});
+    if(previous&&plan.target)travel(plan.target);
+  },()=>{if(active)failed()});
   document.fonts.ready.then(()=>{if(active)draw(elapsed)});
   instance={
-    toggle(destination){
-      if(travelling)return;
-      const target=destination??(view==='map'?normal:'map');
-      travel(target);
-      return target==='map'?'Full march map.':target==='bridge'?'River crossing.':'Marching column.';
+    get pose(){return pose},
+    bounds,move,tap,
+    snapshot(){
+      return {pose,follow,comparing,leg:s.leg,route:p.f.route,interrupted:interrupted||input.active};
     },
+    recenter(){if(!main.classList.contains('resolving'))travel(normal)},
     stop(){
       active=false;
       observer.disconnect();
-      cancelAnimationFrame(frame);
-      canvas.removeEventListener('click',tap);
+      cancelAnimationFrame(cameraFrame);
+      cancelAnimationFrame(paintFrame);
+      cancelAnimationFrame(orderFrame);
       for(const layer of [canvas,backdrop]){
         layer.removeEventListener('contextlost',failed);
         layer.removeEventListener('contextrestored',restoreCanvas);
       }
     },
     animate(finish){
+      cancelAnimationFrame(cameraFrame);
+      const startPose=pose,origin=procession()?.point;
+      interrupted=input.active;
       const start=performance.now();
       const duration=!atBridge?clamp(480+advance.total*(advance.to-advance.from)*65,540,930):p.a.op==='last'?1120:760;
       const tick=now=>{
-        const k=clamp((now-start)/duration,0,1);
-        draw(k);
-        if(k<1)frame=requestAnimationFrame(tick);
-        else if(!p.next.result&&p.next.leg!==s.leg)travel(initialView(p.next),finish);
+        elapsed=clamp((now-start)/duration,0,1);
+        if(follow)pose=targetPose(normal);
+        else if(origin&&!interrupted)pose=followWagon(startPose,origin,procession().point);
+        draw(elapsed);
+        if(elapsed<1)orderFrame=requestAnimationFrame(tick);
         else finish();
       };
-      frame=requestAnimationFrame(tick);
+      orderFrame=requestAnimationFrame(tick);
     }
   };
 }
-export function toggleAtlas(destination){return instance?.toggle(destination)}
 export function animateOrder(finish){
   if(!instance||document.hidden||matchMedia('(prefers-reduced-motion:reduce)').matches)return finish();
   instance.animate(finish);

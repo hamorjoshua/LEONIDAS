@@ -8,13 +8,15 @@ In campaign 638, start on the ridge and retreat **down the map**. Red forces app
 
 The engraved hills and water are printed on the map. Look for watchtowers on ridges, windmills on the plain, watermills by fords, planked causeways, apple trees in the orchards and bell towers in the villages. These landmarks stay in place as the camera follows the army. A campaign seed reproduces the terrain and the bends of both roads.
 
-At the first fork, compare the distance, reward and opening engagement on each road. The direct route delivers guns. A detour can bring back a scattered regiment. Tap a sign or route card to see the column up close. **Change road** lets you compare again until you commit your first order on that road.
+At the first fork, compare the distance, reward and opening engagement on each road. The direct route delivers guns. A detour can bring back a scattered regiment. Tap a sign or route card to see the column up close. To switch, pinch back out and tap the other road, or choose it in the itinerary. Your first order commits you to that road.
 
 Try a few orders and watch the rear guard, enemy strength and gold movement arrow change. Tap the outcome beside **Issue order** for the full forecast. On phones, **All orders** opens the full list alongside the rear guard.
 
 Only **Issue order** spends a turn. The view follows the wagon down the road, leaving a red trail. It pulls back at the next fork. At the end of Road III the view follows the column to the bridge at the same scale.
 
-Tap **Full map** to look around without changing your order. The red corners mark the area you were viewing. Tap **Column** to return or **Bridge** to inspect the crossing. On the inset, the red rectangle marks the visible area and the blue dot tracks the column.
+**Pinch to zoom and drag with one finger** anywhere on the map. The view moves continuously from the whole sheet to 6×, with the usual march at 4×. The red corners mark the army when you zoom out. You can interrupt camera movements at any time. Looking around keeps your planned order and costs no turns.
+
+With a mouse, drag and zoom with the wheel. With the map focused, use the arrow keys to pan, **+** and **−** to zoom, **0** to see the whole sheet and **Home** to follow the army.
 
 At the river, **Wave size** counts everyone crossing by bridge and ferry together. A ferry automatically takes the last regiment still in the column. Regiments on the far bank are already safe.
 
