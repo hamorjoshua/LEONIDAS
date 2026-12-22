@@ -1,5 +1,6 @@
 import {WIDTH,HEIGHT,center,riverY,roadsFor,movement,situation,marchTrail,roadTap,
   magnification,bridgeWindow,bridgeTap,cameraAt,lastJunction,fieldLayout,initialView} from './march-map.js';
+import {scenery} from './map-scenery.js';
 import {brushes,ready} from './field-art.js';
 import {ordinal,jobs,roadNames,roadOrdinal} from './retreat-model.js';
 import {rear,opponent} from './miniatures.js';
@@ -92,8 +93,9 @@ function trace(b,way,advance,progress,area){
 function retreat(b,p,v,k,hits,layout,demolished){
   const {s,a}=p;
   const [x,y]=layout.column,[gx,gy]=layout.guard,[ex]=layout.enemy;
-  // Leave the top-right map inset clear when a second rank forms.
-  contact(b,p,v,k,hits,v.figures.length>6?Math.min(212,gx):gx,gy,ex,true);
+  // A second rank reaches into the same band as the inset.
+  const gxSafe=layout.insetLeft?Math.max(178,gx):Math.min(212,gx);
+  contact(b,p,v,k,hits,v.figures.length>6?gxSafe:gx,gy,ex,true);
   if(demolished)b.terrain(15,ex+(ex<165?1:-1)*79,49,31);
   const detached=v.onDuty;
   if(detached.length){
@@ -142,7 +144,7 @@ function crossing(b,p,v,k,hits){
   if(v.waiting.length){
     const dx=Math.min(19,138/v.waiting.length);
     v.waiting.forEach((id,i)=>regiment(b,hits,s,id,center+offset(i,v.waiting.length,dx),142,dx*1.8,true));
-    caption(b,hits,'army',302,132,'Waiting '+v.waiting.length,final?red:blue);
+    caption(b,hits,'army',89,134,'Waiting '+v.waiting.length,final?red:blue);
   }
   if(a.op==='keep'||a.op==='light'){
     if(a.op==='keep')regiment(b,hits,s,a.unit,268,203,46,true);
@@ -225,7 +227,9 @@ export function attachAtlas(main,p,journal,choose,previousView) {
     sheet.setAttribute('aria-label',mode==='bridge'&&atBridge?v.summary:name+'. '+v.summary);
     // When scouting ahead, the dot stays with the column while the
     // rectangle moves to the river. Both use the same sheet coordinates.
-    const area=windowFor(mode,procession());
+    const formation=procession();
+    const area=windowFor(mode,formation);
+    lens.classList.toggle('left',mode==='field'&&formation.insetLeft);
     const rect=lens.querySelector('.locator rect');
     rect.setAttribute('x',area.x);
     rect.setAttribute('y',area.y);
@@ -263,7 +267,8 @@ export function attachAtlas(main,p,journal,choose,previousView) {
     ctx.transform(scale,0,0,scale,x,y);
     ctx.drawImage(backdrop,0,0,WIDTH,HEIGHT);
     const b=brushes(ctx);
-    const stroke=1.9/Math.sqrt(scale);
+    b.sceneryPass(surfaces.pieces,{x:-x/scale,y:-y/scale,width:WIDTH/scale,height:HEIGHT/scale});
+    const stroke=1.85/Math.sqrt(scale);
     for(const way of trail.slice(0,s.leg))b.line(way.path,'#954533',stroke);
     if(atBridge)b.line([[center,lastJunction],[center,riverY]],'#954533',stroke);
     if(formation){
@@ -298,7 +303,7 @@ export function attachAtlas(main,p,journal,choose,previousView) {
       for(const [i,pair] of paths.entries()){
         if(i===s.leg&&s.route<0)continue;
         for(const t of pair){
-          b.text(roadOrdinal[i]+' · '+roadNames[t.type],t.lane?313:77,(t.start+t.end)/2,14);
+          b.text(roadOrdinal[i]+' · '+roadNames[t.type],t.lane?325:65,(t.start+t.end)/2,14.5);
         }
       }
       if(atBridge)caption(b,hits,'army',center,349,s.safe.length+' safe  ·  7 required',s.safe.length>=7?green:blue);
@@ -320,7 +325,8 @@ export function attachAtlas(main,p,journal,choose,previousView) {
       // One bounded texture (2340 x 3084), shared across every order.
       const paper=resize(backdrop,WIDTH*6);
       if(!paper)return failed();
-      brushes(paper,s.map.seed).landscape(paths,s.map.weather);
+      surfaces.pieces=scenery(paths,s.map.seed);
+      brushes(paper,s.map.seed).landscape(paths,s.map.weather,surfaces.pieces);
       surfaces.seed=s.map.seed;
     }
     sheet.parentElement.classList.remove('art-error');

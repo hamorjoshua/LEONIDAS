@@ -1,4 +1,4 @@
-import {situation,roadCaption,signPosition,locator,WIDTH,HEIGHT,center,riverY,initialView,FORK,lastJunction} from './march-map.js';
+import {situation,roadCaption,signPosition,locator,WIDTH,HEIGHT,center,riverY,initialView,lastJunction} from './march-map.js';
 import {active,won} from '../sim/campaign.js';
 import {ico,crest,finishes} from './insignia.js';
 import {miniature} from './miniatures.js';
@@ -30,7 +30,7 @@ function counters(s) {
     `<button data-do="${page}" class="${style}">${ico(ic)}<span>${label}</span><b>${n}${max?`<small>/${max}</small>`:''}</b></button>`).join('')}</div></section>`;
 }
 function mapLens(p,journal){
-  const {roads,ink,point,area}=locator(p,journal);
+  const {roads,approach,ink,point,area}=locator(p,journal);
   const {x,y,width,height}=area;
   return `<span aria-hidden="true" class="lens-frame" style="left:${x*100/WIDTH}%;top:${y*100/HEIGHT}%;width:${width*100/WIDTH}%;height:${height*100/HEIGHT}%"></span>
     <button class="map-lens" data-do="zoom">
@@ -39,14 +39,16 @@ function mapLens(p,journal){
         <svg aria-hidden="true" class="locator" viewBox="0 0 ${WIDTH} ${HEIGHT}">
           <path d="M0 ${riverY}H${WIDTH}" stroke="#81949b" stroke-width="22"/>
           <g fill="none" stroke="#695842" stroke-width="8" stroke-linejoin="round">
-            <path d="M${center} 0V${FORK} M${center} ${lastJunction}V${HEIGHT}"/>
+            <polyline points="${approach}"/>
+            <path d="M${center} ${lastJunction}V${HEIGHT}"/>
             ${roads.map(points=>`<polyline points="${points}"/>`).join('')}
             <polyline points="${ink}" stroke="#a22b19" stroke-width="12"/>
           </g>
           <rect x="${x}" y="${y}" width="${width}" height="${height}" fill="#b328161a" stroke="#ab2114" stroke-width="10"/>
           <circle cx="${point[0]}" cy="${point[1]}" r="18" fill="#092c5c" stroke="#fff2b4" stroke-width="6"/>
         </svg>
-        <b>${ico('zoomOut')} Full map</b>
+        <b class="return-map">${ico('zoomOut')} Full map</b>
+        ${p.fronts.length===2?'<b class="change-road">Change road</b>':''}
       </span>
     </button>`;
 }
@@ -61,7 +63,6 @@ function atlas(p,v,journal) {
       <p class="fallback">${v.summary}</p>
       ${mapLens(p,journal)}
       ${roads?`<button class="inspect-bridge" data-do="bridge">${ico('zoomIn')} Bridge</button>`:''}
-      ${fronts.length===2?`<button class="change-road" data-road="${f.route}" data-do="zoom">${ico('route')} Change road</button>`:''}
       ${fronts.length===2?fronts.map(r=>`<button class="road-sign" data-terrain="${r.type}" data-do="route" data-n="${r.route}" aria-pressed="${f===r}" aria-label="${roadNames[r.type]} · ${r.route?'Detour, recover one straggler':'Direct, gain field guns'} · ${showCount(s.left+r.extra,'section')}"><b>${roadNames[r.type]}</b><span>${showCount(s.left+r.extra,'section')}</span></button>`).join(''):''}
     </div>
     <div class="map-foot">

@@ -33,18 +33,48 @@ export function bridgeTap(x,y,atBridge=false) {
     x>=bridgeWindow.x&&x<=bridgeWindow.x+bridgeWindow.width;
 }
 export const signPosition=leg=>leg<3?(levels[leg]+levels[leg+1])*50/HEIGHT:0;
+export const approachAt=t=>[center+(1-t)*(7*Math.cos(6*t)+3*Math.sin(14*t)),FORK*t];
+
+// Lateral distances at six intervals of equal southward travel. A causeway
+// crosses its marsh in a straight run, a ridge road bends along a spur and
+// the village road skirts the edge of the square. The march is always down.
+const courses={
+  ridge:    [0,13,38,44,35,24,0],
+  plain:    [0,17,27,37,36,15,0],
+  ford:     [0,22,32,34,40,26,0],
+  causeway: [0,21,39,40,38,21,0],
+  orchard:  [0,19,44,48,38,17,0],
+  village:  [0,23,39,41,48,32,0]
+};
+function interpolate(positions,t){
+  const n=positions.length-1,u=t*n,i=Math.floor(u),r=u-i;
+  const a=positions[i],b=positions[i+1];
+  const m=i?(b-positions[i-1])*.5:b-a;
+  const p=i+2>n?b-a:(positions[i+2]-a)*.5;
+  return a+r*(m+r*((3-2*r)*(b-a)+(r-2)*m+(r-1)*p));
+}
 export function roadsFor(map,leg=0) {
-  return map.roads.slice(leg).map((pair,index)=>pair.map(({type},lane)=>{
+  const sway=Math.sin(map.seed*.3187)<0?-1:1;
+  const forks=[center,center+sway*(12+map.seed%6),center-sway*(9+map.seed%7),center];
+  return map.roads.slice(leg).map((pair,index)=>pair.map(({type,extra},lane)=>{
     const i=index+leg,start=levels[i],end=levels[i+1];
-    const bias=Math.sin(map.seed*2.013+i*3.123+lane*59);
+    const phase=map.seed*2.013+i*3.123+lane*59;
     const direction=lane?1:-1;
-    const sweep=31+bias*2;
+    const reverse=Math.sin(phase)<0;
+    const course=courses[type];
+    const offsets=course.map((_,j)=>{
+      const t=j/(course.length-1);
+      if(!j)return forks[i];
+      if(t===1)return forks[i+1];
+      const base=course[reverse?course.length-1-j:j];
+      const bend=base*(1+.043*Math.cos(phase)+extra*.024)+
+        Math.sin(phase+2.4*j)*(type==='causeway'?.65:3.2);
+      return forks[i]*(1-t)+forks[i+1]*t+direction*bend;
+    });
     const at=t=>{
-      t=clamp(t,0,1);
-      if(t===0||t===1)return [center,t?end:start];
-      const x=center+direction*Math.pow(Math.sin(Math.PI*t),1.4)*
-        (sweep+1.9*Math.sin(4*Math.PI*t+bias)+1.1*Math.cos(7*Math.PI*t));
-      return [x,start+(end-start)*t];
+      if(t<=0)return [forks[i],start];
+      if(t>=1)return [forks[i+1],end];
+      return [interpolate(offsets,t),start+(end-start)*t];
     };
     return {type,lane,start,end,at,path:Array.from({length:81},(_,k)=>at(k/80))};
   }));
@@ -65,7 +95,7 @@ export function movement(p,journal=[]) {
 export function columnPoint(way,progress,behind=0,incoming) {
   const y=way.start+progress*(way.end-way.start)-behind;
   const path=y<way.start?incoming:way;
-  if (!path||y<path.start) return [center,y];
+  if(!path||y<path.start)return y>=0&&y<FORK?approachAt(y/FORK):[center,y];
   return path.at((y-path.start)/(path.end-path.start));
 }
 
@@ -77,21 +107,21 @@ export function fieldLayout(trail,progress){
   const [x,y]=columnPoint(way,progress);
   const [gx]=columnPoint(way,progress,33,previous);
   const [ex]=columnPoint(way,progress,58,previous);
-  const [bend]=way.at(progress+39/(way.end-way.start));
-  // At a junction the camera is identical from either road, including
-  // on reload before the player has actually issued the next order.
-  const ahead=x+(bend-x)*Math.min(1,progress*4);
-  // The outer escort bases are 86 points either side of the wagon.
-  // Protect those margins first, even when the incoming road bends sharply.
-  const low=Math.max(x-70,gx-76,ex-52,ahead-90);
-  const high=Math.min(x-27,gx-21,ex-21,ahead-8);
+  const [bend]=way.at(progress+34/(way.end-way.start));
+  // Centre a junction on arrival, before either of its two roads is
+  // chosen. Ease into the next bend and leave room for the march arrow.
+  const weight=clamp(Math.min(progress,1-progress)*7,0,1);
+  const ahead=x+(bend-x)*weight;
   const ideal=(x*2+gx+ex+ahead)/5-center/magnification;
-  const left=clamp(low>high?(low+high)/2:clamp(ideal,low,high),x-70,x-27);
+  const low=Math.max(x-70,ahead-89),high=Math.min(x-27,ahead-8);
+  const goal=clamp(clamp(ideal,low,high),x-70,x-27);
+  const left=(1-weight)*(x-center/magnification)+weight*goal;
   const area={x:left,y:y-73,width:bridgeWindow.width,height:bridgeWindow.height};
   return {area,point:[x,y],
     column:[(x-left)*magnification,292],
     guard:[clamp((gx-left)*magnification,84,304),160],
-    enemy:[clamp((ex-left)*magnification,84,208),60]};
+    enemy:[clamp((ex-left)*magnification,84,304),60],
+    insetLeft:(ex-left)*magnification>210};
 }
 
 // A single trail from the march's start, including the currently previewed
@@ -114,14 +144,14 @@ export function locator(p,journal) {
   const poly=(way,end=1)=>Array.from({length:21},(_,i)=>way.at(i*end/20).map(Math.round).join(',')).join(' ');
   const ink=trail.map((way,i)=>poly(way,i===leg?progress:1));
   if(leg===3)ink.push(point.join(','));
-  return {roads:paths.flat().map(way=>poly(way)),ink:ink.join(' '),point,area};
+  return {roads:paths.flat().map(way=>poly(way)),approach:poly({at:approachAt}),ink:ink.join(' '),point,area};
 }
 
 export function roadTap(paths,s,x,y) {
   for (const [leg,pair] of paths.entries()) {
     if(y<pair[0].start+3||y>pair[0].end-3)continue;
     if (Math.abs(y-(pair[0].start+pair[0].end)/2)<15&&
-        (Math.abs(x-77)<52||Math.abs(x-313)<52)) {
+        (Math.abs(x-67)<49||Math.abs(x-323)<49)) {
       return leg===s.leg&&s.route<0?{action:'route',n:Number(x>center)}:{action:'overview'};
     }
     const distance=pair.map(t=>Math.min(...t.path.map(([a,b])=>Math.hypot(x-a,y-b))));

@@ -5,6 +5,7 @@ import {initial,legalOrders} from '../sim/campaign.js';
 import {play} from '../sim/play.js';
 import {adaptive} from '../sim/players.js';
 import {draft,restore,commit,record,scenarios,planOperation} from '../src/retreat-model.js';
+import {scenery,aspect} from '../src/map-scenery.js';
 import {board} from '../src/retreat-board.js';
 import {groups,overview} from '../src/retreat-panels.js';
 import {roadsFor,columnPoint,movement,situation,center,riverY,roadTap,marchTrail,
@@ -52,7 +53,7 @@ test('the close view tracks the wagon at bridge scale on both sides of every for
         if(prior)assert.deepEqual(fieldLayout([prior],1),fieldLayout(trail,0));
         let lastY=-1;
         for(let step=0;step<=40;step++){
-          const {area,point,column,guard,enemy}=fieldLayout(trail,step/40);
+          const {area,point,column,guard,enemy,insetLeft}=fieldLayout(trail,step/40);
           assert.equal(area.width,bridgeWindow.width);
           assert.equal(area.height,bridgeWindow.height);
           assert.ok(area.x>=0&&area.x+area.width<=WIDTH);
@@ -64,7 +65,8 @@ test('the close view tracks the wagon at bridge scale on both sides of every for
           assert.ok(Math.abs(point[1]*pose.scale+pose.y-column[1])<1e-8);
           assert.ok(column[0]>=107&&column[0]<=WIDTH-107);
           assert.ok(guard[0]>=80&&guard[0]<=WIDTH-80);
-          assert.ok(enemy[0]>=80&&enemy[0]+64<WIDTH*.71);
+          assert.ok(enemy[0]>=80&&enemy[0]<=WIDTH-80);
+          assert.ok(insetLeft ? enemy[0]-64>WIDTH*.29 : enemy[0]+64<WIDTH*.71);
           assert.ok(enemy[1]<guard[1]&&guard[1]<column[1]);
         }
       }
@@ -144,8 +146,13 @@ test('every generated fork runs down to its junction, with the enemy behind the 
           assert.equal(way.start,[86,199,312][leg+i]);
           assert.equal(way.end,[199,312,425][leg+i]);
           assert.deepEqual(way.at(.5),all[leg+i][way.lane].at(.5));
-          assert.equal(way.at(0)[0],center);
-          assert.equal(way.at(1)[0],center);
+          assert.deepEqual(way.at(0),pair[0].at(0));
+          assert.deepEqual(way.at(1),pair[0].at(1));
+          if(leg+i===0)assert.equal(way.at(0)[0],center);
+          else assert.deepEqual(way.at(0),all[leg+i-1][0].at(1));
+          if(leg+i===2)assert.equal(way.at(1)[0],center);
+          assert.ok(way.path.every(([x])=>x>104&&x<WIDTH-104));
+          assert.ok(pair[1].at(.5)[0]-pair[0].at(.5)[0]>62);
           assert.ok(way.path.every(([,y],j)=>!j||y>way.path[j-1][1]));
           assert.ok(way.end<riverY);
           if(!i)for(const t of [0,.5,1]){
@@ -156,6 +163,49 @@ test('every generated fork runs down to its junction, with the enemy behind the 
       }
     }
   }
+});
+
+test('the same seed places the same landmarks in the field, on the map and after reloading',()=>{
+  for(const seed of [1,3,11,17,79,638,4146,6546,10000]){
+    const map=generate(seed);
+    const pieces=scenery(roadsFor(map),seed);
+    const restored=restore(seed);
+    assert.deepEqual(scenery(roadsFor(restored.s.map),seed),pieces);
+    assert.ok(pieces.every((p,i)=>i===0||pieces[i-1].y<=p.y));
+    assert.ok(pieces.every(p=>aspect[p.tile]&&p.x-p.w/2>=10&&p.x+p.w/2<=WIDTH-10&&p.y-p.h>=0&&p.y<HEIGHT));
+  }
+});
+
+test('miniature bases leave both roads open across the campaign pool',()=>{
+  const seen=new Set();
+  for(let seed=1;seed<=10000;seed++){
+    const paths=roadsFor(generate(seed));
+    const pieces=scenery(paths,seed);
+    for(const pair of paths){
+      for(const way of pair){
+        const {type,start,end}=way;
+        seen.add(type);
+        let fruitTrees=0,spans=0;
+        for(const {tile,x,y,w,h} of pieces){
+          if(y<start||y>end)continue;
+          if(tile===2)fruitTrees++;
+          if(tile===12){
+            assert.ok(Math.abs(x-pair[0].at(.5)[0])<.01);
+            spans++;
+            continue;
+          }
+          // Check the foot of each base and the middle of its silhouette.
+          for(const height of [y,y-h*.46]){
+            const dx=Math.abs(x-way.at((height-start)/(end-start))[0]);
+            if(dx<3+w*.46)assert.fail('Seed '+seed+' piece '+tile+' covers '+type);
+          }
+        }
+        if(type==='orchard')assert.equal(fruitTrees,9);
+        if(!way.lane)assert.equal(spans,Number(type==='causeway'));
+      }
+    }
+  }
+  assert.equal(seen.size,6);
 });
 
 test('the trail, guard and convoy stay on the same sheet through both junctions and reloads',()=>{
