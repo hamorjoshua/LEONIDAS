@@ -71,24 +71,51 @@ export function explain(s,a,f) {
   }
 }
 
+// With a waiting column, the ferry takes a passenger automatically. When
+// the column is empty, its extra place is included in the chosen number.
+function crossingWave(s,a,log,rescued) {
+  const capacity=a.op==='last'?1+Number(skilled(s,a.unit)):
+    s.map.bridgeWidth-Number(a.op==='light'&&!log.trained);
+  const ferry=log.ferry??(s.pontoon&&rescued.length>capacity?rescued.at(-1):undefined);
+  const span=rescued.filter(id=>id!==ferry);
+  return {capacity,span,ferry,automatic:log.ferry!==undefined,
+    split:'Bridge '+span.length+(s.pontoon?' · Ferry '+Number(ferry!==undefined):'')};
+}
+
+export function planOperation(p,op) {
+  const options=p.legal.filter(a=>a.op===op);
+  if(p.s.leg===3){
+    // Preserve the wave size when changing orders. Reserving a place for
+    // the demolition party can lower the maximum by one.
+    return options.find(a=>a.target===p.a.target)??options.at(-1);
+  }
+  return options.find(a=>a.unit===p.a.unit&&a.target===p.a.target)??options[0];
+}
+
 export function draft(s,requested) {
   if (s.result) return null;
   const fronts=forecast(s);
   const f=fronts.find(x=>x.route===requested?.route)??fronts[0];
   const legal=orders(s,f);
-  const a=legal.find(x=>same(x,requested))??legal.find(x=>x.op===requested?.op && x.unit===requested?.unit)
-    ??legal.find(x=>x.op===requested?.op)??legal.find(x=>x.op==='cross'&&x.target===1)??legal[0];
+  // Switching roads can change who is in formation. Never reassign an
+  // explicit order to another regiment or a different recipient.
+  const match=legal.find(x=>x.op===requested?.op &&
+    (requested.unit===undefined||x.unit===requested.unit) &&
+    (requested.target===undefined||x.target===requested.target));
+  const a=match??legal.find(x=>x.op==='cross'&&x.target===1)??legal[0];
+  const change=requested?.op&&!match?jobs[requested.op]+' unavailable here. '+jobs[a.op]+' selected.':'';
   const log={};
   const next=step(s,a,log);
   const moved=(before,after)=>after.filter(i=>!before.includes(i));
   const dispersed=moved(s.scattered,next.scattered);
   const losses=moved(s.lost,next.lost);
   const rescued=moved(s.safe,next.safe);
+  const wave=s.leg===3?crossingWave(s,a,log,rescued):null;
   const events=[];
   if (dispersed.length) events.push('Scattered · '+ids(dispersed));
   if (losses.length) events.push('Lost · '+ids(losses));
   if (rescued.length) events.push('Safe · '+ids(rescued));
-  if (log.ferry!==undefined) events.push('Ferry · '+nameOf(s,log.ferry));
+  if (wave?.ferry!==undefined) events.push('Ferry · '+nameOf(s,wave.ferry));
   if (log.discarded) events.push('Tools abandoned · '+ids(log.discarded));
   if (log.rejoined!==undefined) events.push(nameOf(s,log.rejoined)+' rejoined from cover');
   if (a.op==='rally') events.push('Rallied · '+ids(s.scattered.slice(0,s.strength[a.unit]+Number(s.map.train==='hospital'))));
@@ -105,9 +132,9 @@ export function draft(s,requested) {
   if (s.reserve>=0 && next.reserve<0 && next.leg!==3 && !next.result) events.push('Reserve committed');
   const outcome=next.result?endTitle(next):s.leg===3?(
     a.op==='light'?'Fuse lit':log.free?'Unopposed': 'Bank held'):log.broke?'Line breached':'Line holds';
-  const advance=s.leg===3?showCount(rescued.length,'regiment')+' across':'+'+showCount(log.advance,'section');
+  const advance=wave?showCount(rescued.length,'regiment')+' across':log.advance?'+'+showCount(log.advance,'section'):'No advance';
   const danger=next.result?!won(next):!!(log.broke || losses.length || (next.leg===3 && next.safe.length+active(next)<7));
-  return {s,fronts,f,legal,a,next,log,losses,dispersed,rescued,outcome,advance,danger,events,
+  return {s,fronts,f,legal,a,next,log,losses,dispersed,rescued,wave,outcome,advance,danger,events,change,
     description:explain(s,a,f),following:forecast(next)};
 }
 
@@ -126,7 +153,7 @@ export function commit(game,order) {
   const p=draft(s,legal);
   const {a,f,outcome,advance,events}=p;
   const entry={turn:s.turn+1,leg:s.leg,terrain:f.type,foe:f.kind,order:a,
-    outcome,advance,events,remaining:p.next.left,active:active(p.next),safe:p.next.safe.length};
+    outcome,advance,events,split:p.wave?.split??null,remaining:p.next.left,active:active(p.next),safe:p.next.safe.length};
   game.journal.push(entry);
   game.moves.push(a);
   game.s=p.next;

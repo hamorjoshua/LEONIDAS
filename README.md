@@ -6,9 +6,21 @@ A fighting retreat for one player. Lead twelve regiments over three roads, cross
 
 In campaign 638, start on the ridge and retreat **down the map**. Red forces approach from the top. Blue regiments protect the wagon. Each rear-facing figure represents one point of guard strength. Tap the figure to identify its regiment. The plaque beside the wagon counts regiments in the column. The bridge at the bottom is your destination.
 
-Tap a road or its sign to plan a route. The direct road delivers guns. A detour can bring a scattered regiment back. Try a few orders and watch the rear guard, enemy strength and gold movement arrow change. Tap the outcome beside **Issue order** for the full forecast. On phones, **All orders** opens the full list alongside the rear guard.
+Each campaign follows one of six valley layouts, with the bends, orientation and scenery determined by the seed. The roads come together for a stretch before each new fork. The signs and route cards follow the left and right sides of the map, so the direct road can be on either side.
 
-Only **Issue order** spends a turn. Your choice of road then holds until the next junction, where the map zooms in on the next pair of roads. At the river, the figures at the head of the bridge and aboard the ferry show who will cross. Regiments on the far bank are already safe.
+Look for a tower on the crest of a ridge, a watermill at the ford or cart tracks leading into the village square. Fields, tracks, contours and streams are drawn on the sheet. Each tree, fence, building and bridge is a separate miniature that stays in place as you move around the map.
+
+At the first fork, compare the distance, reward and opening engagement on each road. The direct route delivers guns. A detour can bring back a scattered regiment. Tap a sign or route card to see the column up close. To switch, pinch back out and tap the other road, or choose it in the itinerary. Your first order commits you to that road.
+
+Try a few orders and watch the rear guard, enemy strength and gold movement arrow change. Tap the outcome beside **Issue order** for the full forecast. On phones, **All orders** opens the full list alongside the rear guard.
+
+Only **Issue order** spends a turn. The view follows the wagon down the road, leaving a red trail. It pulls back at the next fork. At the end of Road III the view follows the column to the bridge at the same scale.
+
+**Pinch to zoom and drag with one finger** anywhere on the map. The view moves continuously from the whole sheet to 6×, with the usual march at 4×. The red corners mark the army when you zoom out. You can interrupt camera movements at any time. Looking around keeps your planned order and costs no turns.
+
+With a mouse, drag and zoom with the wheel. With the map focused, use the arrow keys to pan, **+** and **−** to zoom, **0** to see the whole sheet and **Home** to follow the army.
+
+At the river, **Wave size** counts everyone crossing by bridge and ferry together. A ferry automatically takes the last regiment still in the column. Regiments on the far bank are already safe.
 
 - The **laurel** opens the itinerary, seed picker, verified random campaigns, replay and recent results. The turn counter opens the itinerary directly.
 - **Army roll** lists all twelve regiments and their assignments. Each arm uses the same painted miniature on the map and in the roll.

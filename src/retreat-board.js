@@ -1,9 +1,9 @@
-import {situation,roadCaption,signPosition} from './march-map.js';
+import {situation,roadCaption,roadsFor,initialView} from './march-map.js';
 import {active,won} from '../sim/campaign.js';
 import {ico,crest,finishes} from './insignia.js';
 import {miniature} from './miniatures.js';
-import {arms,foes,roadNames,jobs,projects,weather,ordinal,nameOf,hasKit,queue,
-  showCount,ids,capitalize,endTitle,endReason} from './retreat-model.js';
+import {arms,foes,roadNames,jobs,projects,weather,ordinal,nameOf,hasKit,
+  showCount,ids,capitalize,endTitle,endReason,roadOrdinal} from './retreat-model.js';
 
 export const button=(doThis,title,glyph,cls='')=>`<button class="${cls}" data-do="${doThis}">${glyph?ico(glyph):''}<span>${title}</span></button>`;
 export const mast=`${finishes}<div class="wrap mast-inner">
@@ -29,27 +29,43 @@ function counters(s) {
   return `<section class="metrics"><div class="wrap">${cells.map(([ic,label,n,max,page,style])=>
     `<button data-do="${page}" class="${style}">${ico(ic)}<span>${label}</span><b>${n}${max?`<small>/${max}</small>`:''}</b></button>`).join('')}</div></section>`;
 }
-function atlas(p) {
-  const {s,f,fronts}=p,v=situation(p);
+function atlas(p,v) {
+  const {s,f,fronts}=p;
   const roads=s.leg<3;
-  const detail=roads?(fronts.length===2?'':s.left+f.extra+' left · ')+(f.route?'Rally 1':'Field guns'):
+  const detail=roads?showCount(s.left+f.extra,'section')+' left':
     showCount(s.map.deadline-s.turn,'order')+' left';
   return `<section class="theatre" aria-label="Retreat map">
-    <div class="atlas" style="--fork:${signPosition(s.leg)}%">
-      <canvas class="atlas-paper" aria-hidden="true"></canvas>
-      <canvas class="atlas-troops" role="img" aria-label="${v.summary}"></canvas>
+    <div class="atlas">
+      <div class="sheet" role="img" tabindex="0" aria-label="${v.summary}" aria-describedby="map-help"></div>
+      <span class="sr" id="map-help">Drag to pan. Pinch or scroll to zoom. Use arrow keys to pan, plus and minus to zoom, zero for the full map and Home to follow the army.</span>
       <p class="fallback">${v.summary}</p>
-      ${fronts.length===2?fronts.map(r=>`<button class="road-sign" data-terrain="${r.type}" data-do="route" data-n="${r.route}" aria-pressed="${f===r}" aria-label="${roadNames[r.type]} · ${r.route?'Detour, recover one straggler':'Direct, gain field guns'} · ${s.left+r.extra} sections"><b>${roadNames[r.type]}</b><span>${showCount(s.left+r.extra,'section')}</span></button>`).join(''):''}
+      <span aria-hidden="true" class="army-frame" hidden></span>
+      ${fronts.length===2?fronts.map(r=>`<button class="road-sign" data-terrain="${r.type}" data-do="route" data-n="${r.route}" aria-pressed="${f===r}" aria-label="${roadNames[r.type]} · ${r.route?'Detour, recover one straggler':'Direct, gain field guns'} · ${showCount(s.left+r.extra,'section')}"><b>${roadNames[r.type]}</b><span>${showCount(s.left+r.extra,'section')}</span></button>`).join(''):''}
     </div>
     <div class="map-foot">
       <button data-do="overview" class="map-name" aria-label="Campaign map and conditions. ${roadCaption(p)}. ${detail}. ${weather[s.map.weather]}, ${s.map.train} train">
-        ${ico(s.map.weather)}<span><b>${roadCaption(p)}</b><small>${detail}</small></span>
+        ${ico(s.map.weather)}<span class="road-detail"><b>${roadCaption(p)}</b><small>${detail}</small></span>
+        ${fronts.length===2?`<span class="fork-detail"><b>Road ${roadOrdinal[s.leg]}</b><small>Itinerary</small></span>`:''}
       </button>
       ${button('pursuit','Pursuit','counter')}
       ${button('journal','Journal','book')}
       ${button('advice','Advice','quill','more-orders')}
       ${roads?button('orders','All orders','book-open','more-orders'):button('army','Army','people','more-orders')}
     </div>
+  </section>`;
+}
+function routeChoice(p){
+  if(p.fronts.length!==2)return '';
+  const ways=roadsFor(p.s.map)[p.s.leg];
+  const choices=ways[0].side<0?p.fronts:p.fronts.slice().reverse();
+  return `<section class="route-choice" aria-label="Compare roads">
+    <div class="section-title"><h3>Road ${roadOrdinal[p.s.leg]} · Choose a route</h3><button class="link" data-do="advice">${ico('quill')} Advice</button></div>
+    <div class="alternatives">${choices.map(r=>`<button data-do="route" data-n="${r.route}" class="outline">
+      <b>${roadNames[r.type]} · ${p.s.left+r.extra}</b>
+      <span>${r.route?'Recover a straggler':'Gain field guns'}</span>
+      <small>${foes[r.kind]} ${r.power} · Guard ${r.defence}</small>
+    </button>`).join('')}</div>
+    <p>Pinch to zoom. Drag to explore. Tap a road to preview it.</p>
   </section>`;
 }
 export const portrait=arm=>miniature(arm,'portrait');
@@ -69,21 +85,27 @@ const unitCard=(p,id)=>{
     <div class="rank"><b>${arms[arm]}</b></div>
   </button>`;
 };
-export function guard(p) {
-  const {f}=p;
-  return `<div class="section-title"><h3>Rear guard</h3><button class="link" data-do="army">${ico('people')}Army roll</button></div>
-    <div class="guard">${[0,1,2,3].map(k=>k<f.ready.length?unitCard(p,f.ready[k]):`<span class="empty">${k>=f.capacity?ico('lock-keyhole'):'<i>+</i>'}<small>${k>=f.capacity?'Narrow':'Vacant'}</small></span>`).join('')}</div>`;
+export function guard(p,v=situation(p)) {
+  const {s,f,a}=p;
+  // A delayed arrival joins the front. A committed reserve keeps its
+  // own position beneath the column, even with all four slots occupied.
+  const front=a.op==='last'?p.rescued:v.slots.filter(id=>id!==s.reserve);
+  return `<div class="section-title"><h3>${p.wave?'At the crossing':'Rear guard'}</h3><button class="link" data-do="army">${ico('people')}Army roll</button></div>
+    <div class="guard">${[0,1,2,3].map(k=>k<front.length?unitCard(p,front[k]):`<span class="empty">${k>=f.capacity?ico('lock-keyhole'):'<i>+</i>'}<small>${k>=f.capacity?'Narrow':'Vacant'}</small></span>`).join('')}</div>`;
 }
-function column(p) {
-  const {s,f}=p;
-  const line=queue(s,f);
+function column(p,v) {
+  const {s}=p;
+  const {waiting:line,line:defending}=v;
+  const posts=s.posted.map(q=>ordinal(q.id+1)+' · '+jobs[q.job]+' ('+(q.due-s.turn)+')');
+  if(s.reserve>=0)posts.push((defending.includes(s.reserve)?'Reserve committed':'Reserve')+' · '+ordinal(s.reserve+1));
+  if(p.wave?.automatic&&p.a.op!=='last')posts.push('Ferry · '+ordinal(p.wave.ferry+1));
+  if(s.scattered.length)posts.push('Scattered · '+ids(s.scattered));
   return `<div class="linehead"><h4>Marching column <span>· ${line.length}</span></h4><small>${line.length?'Front first':''}</small></div>
     ${line.length?`<div class="column" style="--columns:${Math.max(8,line.length)}">${line.map(i=>{
       const arm=s.map.roster[i],risk=p.dispersed.includes(i)||p.losses.includes(i);
       return `<button data-do="unit" data-n="${i}" aria-label="${nameOf(s,i)}, strength ${s.strength[i]}" class="piece ${arm} ${risk?'risk':''} ${p.rescued.includes(i)?'leaving':''}">${mark(arm)}<span>${i+1}</span><b>${s.strength[i]}</b></button>`;
     }).join('')}</div>`:'<p class="muted">No regiments waiting in the column.</p>'}
-    ${s.posted.length||s.reserve>=0||s.scattered.length?
-    `<button data-do="army" class="postings">${[...s.posted.map(q=>ordinal(q.id+1)+' · '+jobs[q.job]+' ('+(q.due-s.turn)+')'),s.reserve>=0?'Reserve · '+ordinal(s.reserve+1):'',s.scattered.length?'Scattered · '+ids(s.scattered):''].filter(Boolean).map(x=>`<span>${x}</span>`).join('')}</button>`:''}`;
+    ${posts.length?`<button data-do="army" class="postings">${posts.map(x=>`<span>${x}</span>`).join('')}</button>`:''}`;
 }
 export function resources(s) {
   const build=s.posted.find(x=>x.job==='pontoon');
@@ -100,7 +122,8 @@ function selection(p) {
   const options=legal.filter(x=>x.op===a.op);
   const river=s.leg===3;
   if (river && a.op!=='last') {
-    return `<div class="pickwave"><b>On the bridge</b><div>${options.map(x=>`<button data-do="select" data-n="${legal.indexOf(x)}" aria-pressed="${x===a}">${x.target}</button>`).join('')}</div></div>`;
+    return `<div class="pickwave"><span>Wave size<small>${p.wave.split}</small></span>
+      <div>${options.map(x=>`<button data-do="select" data-n="${legal.indexOf(x)}" aria-pressed="${x===a}">${x.target+Number(p.wave.automatic)}</button>`).join('')}</div></div>`;
   }
   if (options.length<2) return '';
   return `<div class="picker"><span>${a.op==='equip'?'Pioneer / recipient':'Assign regiment'}</span>
@@ -125,13 +148,14 @@ function shortcuts(p) {
       ${ico(op)}<b>${jobs[op]}</b></button>`;
   }).join('')}</div>`;
 }
-function orderPanel(p) {
+function orderPanel(p,v) {
   const {s,a,next,description,danger,outcome,advance,events}=p;
   const warning=next.result?(a.op==='last'?(won(next)?'The army will be saved.':'The retreat will fail.'):endReason(next)):s.leg===3&&next.safe.length+active(next)<7?'Fewer than seven can still get out.':
     s.leg===3&&a.op==='light'?'Only the last wave will follow.':projects.includes(a.op)?'Uses this road’s only project.':'';
   return `<section class="orders ${s.leg===3?'river-orders':''}" aria-labelledby="orders-heading">
-    <div class="staff">${guard(p)}${column(p)}${resources(s)}</div>
+    <div class="staff">${guard(p,v)}${column(p,v)}${resources(s)}</div>
     <div class="section-title order-title"><h3 id="orders-heading">${s.leg===3?'Crossing orders':'Orders'}</h3>${button('advice','Advice','quill','link')}</div>
+    ${p.change?`<p class="order-change" role="status">${p.change}</p>`:''}
     ${s.leg===3?'':shortcuts(p)}
     ${operations(p)}
     ${selection(p)}
@@ -167,9 +191,11 @@ function endgame(game) {
 export function board(game,p) {
   const s=game.s;
   if(s.result)return hero(s)+endgame(game);
-  return counters(s)+`<div class="wrap command-board">
-    <div class="map-side">${atlas(p)}${lastReport(game.journal.at(-1))}</div>
-    ${orderPanel(p)}
+  const v=situation(p);
+  return counters(s)+`<div class="wrap command-board ${p.fronts.length===2?'comparing':''} ${p.wave?'at-river':''}" data-view="${initialView(s)}">
+    <div class="map-side">${atlas(p,v)}${lastReport(game.journal.at(-1))}</div>
+    ${orderPanel(p,v)}
+    ${routeChoice(p)}
     <div class="mobile-log">${lastReport(game.journal.at(-1))}</div>
   </div>`;
 }

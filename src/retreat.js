@@ -4,7 +4,7 @@ import {attachAtlas,animateOrder} from './atlas.js';
 import {guardEdges} from './scroll-guard.js';
 import {won,legalOrders,step} from '../sim/campaign.js';
 import {adaptive,choose} from '../sim/players.js';
-import {draft,restore,commit,record,randomSeed,validSeed,nameOf,jobs,endTitle} from './retreat-model.js';
+import {draft,restore,commit,record,randomSeed,validSeed,nameOf,jobs,endTitle,planOperation} from './retreat-model.js';
 import {mast,board,button,operations,guard,resources} from './retreat-board.js';
 import {ico} from './insignia.js';
 import {army,dossier,pursuit,overview,prediction,recommendation,journal,campaigns,guide} from './retreat-panels.js';
@@ -54,13 +54,13 @@ function close() {
   if (focusBefore?.isConnected) focusBefore.focus({preventScroll:true});
   focusBefore=null;
 }
-function render(requested,announce='') {
+function render(requested,announce='',reason=requested?'plan':'reset') {
   const old=document.activeElement;
   const keyboard=old?.matches('button:focus-visible');
   const scroll=main.querySelector('.column')?.scrollLeft??0;
   p=draft(game.s,requested);
   main.innerHTML=board(game,p);
-  attachAtlas(main,p,game.journal,dispatch);
+  attachAtlas(main,p,game.journal,dispatch,reason);
   if (requested && main.querySelector('.column')) main.querySelector('.column').scrollLeft=scroll;
   if (keyboard && old.dataset.do) {
     const target=Array.from(main.querySelectorAll('button')).find(b=>b.getClientRects().length&&b.dataset.do===old.dataset.do &&
@@ -69,9 +69,9 @@ function render(requested,announce='') {
   }
   $('#spoken').textContent=announce||(p?jobs[p.a.op]+'. '+p.description+' '+p.outcome+'. '+p.advance:endTitle(game.s));
 }
-function select(a) {
+function select(a,reason='plan') {
   close();
-  render(a);
+  render(a,'',reason);
 }
 function start(seed) {
   if (!validSeed(seed)) return;
@@ -104,7 +104,9 @@ function issue() {
     resolving=false;
     main.classList.remove('resolving');
     main.removeAttribute('aria-busy');
-    render(null,report);
+    const arriving=p.s.leg<3&&game.s.leg===3&&!game.s.result;
+    const fork=game.s.leg<3&&game.s.route<0&&!game.s.result;
+    render(null,report+(arriving?' The army has reached the river.':fork?' Choose the next road.':''),'next');
     main.classList.remove('issued');
     requestAnimationFrame(()=>main.classList.add('issued'));
   });
@@ -132,9 +134,8 @@ function dispatch(action,n,op){
   switch(action) {
     case 'close': return close();
     case 'orders': return show('All orders',operations(p)+guard(p)+resources(s)+button('advice','Staff advice','quill','link'));
-    case 'route': return render({...p.a,route:n});
-    case 'operation': return select(p.legal.find(x=>x.op===op && x.target===p.a.target && x.unit===p.a.unit)??
-      (s.leg===3?p.legal.find(x=>x.op===op && x.target===p.a.target):null)??p.legal.find(x=>x.op===op));
+    case 'route': return select({...p.a,route:n},'route');
+    case 'operation': return select(planOperation(p,op));
     case 'select': return select(p.legal[n]);
     case 'issue':
       if (p.a.op==='light'||(p.next.result&&!won(p.next)&&p.a.op!=='last')||(!p.next.result&&p.losses.length)) return confirmOrder();
