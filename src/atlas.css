@@ -4,7 +4,6 @@
 .theatre,.orders{outline:2px solid #c79858;outline-offset:-2px}
 .atlas{width:100%;position:relative;isolation:isolate;aspect-ratio:390/514;background:var(--vellum);container-type:inline-size;overflow:hidden}
 .atlas .sheet,.atlas canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
-.atlas-paper{pointer-events:none;transform-origin:0 0}
 .atlas-troops{touch-action:pan-y pinch-zoom;cursor:pointer}
 .atlas:before,.atlas:after{content:'';position:absolute;top:0;bottom:0;left:0;width:2.55%;z-index:2;pointer-events:none;
  background:radial-gradient(circle at 49% 2%,#ffdc67 1px,#a24f06 3px,#422407 3.5px,transparent 4.4px),var(--grain),repeating-linear-gradient(83deg,#ff92272b,transparent 12px),linear-gradient(90deg,#532d14,#af5623 23%,#653016 42%,#9b4d1a 83%,#392113);
@@ -15,41 +14,56 @@
 .art-error .fallback{display:block;position:absolute;inset:3% 8% auto;text-align:center;font-size:14px}
 .pickwave small{display:block;font-size:12px}
 .order-change{order:1;width:100%;padding:5px 9px;font-weight:600;color:var(--red);text-align:center}
-.resolving .road-sign,.resolving .map-lens,.moving-lens .road-sign{visibility:hidden}
-.moving-lens .map-lens{opacity:0}
+.resolving :is(.road-sign,.map-lens,.change-road,.inspect-bridge),.moving-lens :is(.road-sign,.map-lens,.change-road,.inspect-bridge){opacity:0}
 .moving-lens{pointer-events:none}
-[data-view=bridge] :is(.road-sign,.zoom-in),[data-view=bridge]:not(.moving-lens) .lens-frame,[data-view=march] .zoom-out{display:none}
+.command-board:not([data-view=map]) :is(.road-sign,.zoom-in,.inspect-bridge),
+.command-board:not([data-view=map]):not(.moving-lens) .lens-frame,
+[data-view=map] .zoom-out,.command-board:not([data-view=field]) .change-road,
+.fork[data-view=map] .map-lens{display:none}
 .lens-frame{position:absolute;pointer-events:none;
  background:linear-gradient(currentColor,currentColor) left top/15% 2px,linear-gradient(currentColor,currentColor) right top/15% 2px,
  linear-gradient(currentColor,currentColor) left bottom/15% 2px,linear-gradient(currentColor,currentColor) right bottom/15% 2px,
  linear-gradient(currentColor,currentColor) left top/2px 12%,linear-gradient(currentColor,currentColor) right top/2px 12%,
  linear-gradient(currentColor,currentColor) left bottom/2px 12%,linear-gradient(currentColor,currentColor) right bottom/2px 12%;
  background-repeat:no-repeat;color:#962616;filter:drop-shadow(0 1px 0 #fff4d6)}
-.map-lens{position:absolute;right:4.7%;bottom:3.5%;font-size:clamp(14px,4.1cqw,19px);
+.map-lens,.change-road,.inspect-bridge{position:absolute;right:4.7%;bottom:3.5%;font-size:clamp(14px,4.1cqw,19px);
  color:#fff1c8;background:var(--bar);border:1px solid #753307;border-radius:3px;
  box-shadow:0 2px 3px #461e0a70,inset 0 0 0 1.5px #edc775,inset 0 0 0 3px #553409;line-height:1.1}
-.map-lens:active{filter:brightness(1.23)}
-.map-lens .ic{color:#ffcf63;stroke-width:2}
+.change-road,.inspect-bridge{min-height:max(41px,10.5cqw);padding:5px 2.6cqw}
+.change-road{font-size:clamp(14px,3.8cqw,18px)}
+.change-road[data-road="1"]{left:4.7%;right:auto}
+.map-lens:active,.change-road:active,.inspect-bridge:active{filter:brightness(1.23)}
+:is(.map-lens,.change-road,.inspect-bridge) .ic{color:#ffcf63;stroke-width:2}
 .zoom-in,.zoom-out b{display:flex;align-items:center;justify-content:center;gap:4px}
 .zoom-in{min-height:max(42px,10.5cqw);padding:5px 2.5cqw}
-[data-view=bridge] .map-lens{top:2%;bottom:auto;width:max(76px,21%);padding:4px}
+.command-board:not([data-view=map]) .map-lens{top:2%;bottom:auto;width:max(76px,21%);padding:4px}
+[data-view=map]:not(.at-river) .map-lens{top:3%;bottom:auto}
 .zoom-out{display:block;width:100%}
 .zoom-out b{font-size:clamp(12px,3.4cqw,16px);gap:2px;padding:3px 0;white-space:nowrap}
 .locator{display:block;width:100%;height:19cqw;padding:1px;background:var(--vellum);border:1px solid #8a5820}
-.inspection,.inspecting .orders{display:none}
-.inspecting .inspection{display:block;order:1;width:100%;padding:17px;background:var(--vellum);outline:2px solid #c79858;outline-offset:-2px}
+.inspection,.route-choice,[data-view=map] .orders,[data-view=bridge]:not(.at-river) .orders{display:none}
+[data-view=map].fork .route-choice,[data-view=map]:not(.fork) .map-inspection,[data-view=bridge] .bridge-inspection{display:block;order:1;width:100%;padding:17px;background:var(--vellum);outline:2px solid #c79858;outline-offset:-2px}
+.route-choice .section-title{margin:0 0 10px;padding-bottom:5px;color:var(--navy)}
+.route-choice .section-title button{min-height:32px}
+.alternatives{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.alternatives .outline{flex-direction:column;gap:4px;min-height:104px;padding:10px 2px;font-size:16px}
+.alternatives b{font-size:20px}
+.alternatives small{font:600 14px/1.2 var(--serif);color:var(--blue)}
+.route-choice p{margin-top:10px;text-align:center}
 .inspection h3{font-size:24px}
 .inspection p{margin:8px 0 14px}
 .inspection .section-title{color:var(--navy);border-block:3px double var(--rule);padding-block:6px}
 .inspection .outline{width:100%;min-height:47px;font-size:19px}
-.road-sign{position:absolute;left:5.2%;top:var(--fork);transform:translateY(-50%);flex-direction:column;gap:0;min-height:10.2cqw;width:19.4%;font-size:4.35cqw;line-height:1.06;padding:4px}
-.road-sign:last-child{left:auto;right:5.2%}
+.road-sign{position:absolute;left:6.3%;top:var(--fork);transform:translateY(-50%);flex-direction:column;gap:0;min-height:12.4cqw;width:26.8%;font-size:4.65cqw;line-height:1.06;padding:4px}
+.road-sign:last-child{left:auto;right:6.3%}
 .road-sign span{font-size:3.25cqw;white-space:nowrap}
 .map-foot{display:grid;grid-template-columns:2fr 1fr 1fr;border-top:1px solid #935619;background:var(--vellum)}
 .map-foot button{font-size:16px;gap:7px;min-height:52px;border-right:1px solid var(--rule);color:var(--navy)}
 .map-foot .ic{color:var(--bronze)}
 .map-name{text-align:left}
 .map-name b,.map-name small{display:block}
+.map-name .fork-detail,.fork[data-view=map] .map-name .road-detail{display:none}
+.fork[data-view=map] .map-name .fork-detail{display:block}
 .map-name small{font-size:12px}
 .last{margin-top:12px;padding:10px;width:100%;text-align:left;font-size:15px;line-height:1.37;font-weight:400}
 .last span{flex:1}
@@ -87,7 +101,16 @@
  .description{font-size:15px}
 }
 @media(max-width:900px){
- .inspecting .inspection{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px 7px;padding:10px 12px}
+ [data-view=map].fork .route-choice{padding:6px 9px 8px}
+ .route-choice .section-title{margin:0 0 4px;padding-bottom:1px;border:0}
+ .route-choice h3{font-size:clamp(17px,4.65vw,21px)}
+ .route-choice .section-title .link{display:none}
+ .alternatives{gap:6px}
+ .alternatives .outline{font-size:clamp(14px,3.9vw,17px);min-height:76px;padding:7px 1px;gap:2px}
+ .alternatives b{font-size:clamp(17px,4.6vw,21px)}
+ .alternatives small{font-size:clamp(12px,3.4vw,16px)}
+ .route-choice p{margin-top:6px;font-size:clamp(13px,3.7vw,16px)}
+ [data-view=map]:not(.fork) .map-inspection,[data-view=bridge] .bridge-inspection{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px 7px;padding:10px 12px}
  .inspection h3{font-size:19px;grid-column:1/-1}
  .inspection p{font-size:14px;margin:0}
  .inspection p:first-of-type{grid-column:1/-1;padding-bottom:4px;border-bottom:1px solid var(--rule)}
@@ -107,7 +130,9 @@
  .command-board{display:flex;flex-direction:column;gap:0;padding:0}
  .theatre,.map-side{display:contents}
  .map-side>.last,.staff,.order-title,.orders .ops:not(.waves){display:none}
- .atlas{order:0;width:100%;max-height:clamp(min(109vw,560px),100dvh - var(--clearance) - 278px,min(132vw,686px))}
+ /* Reserve room for the mast, counters, orders and navigation as their
+    type and touch targets grow with the width of the phone. */
+ .atlas{order:0;width:100%;max-height:clamp(min(109vw,560px),100dvh - var(--clearance) - clamp(294px,205px + 26vw,340px),min(132vw,686px))}
  .map-foot{order:2;width:100%;grid-template-columns:1.7fr repeat(3,1fr) 1.14fr;border-bottom:1px solid var(--rule)}
  .map-foot button,.map-foot .more-orders{display:flex;flex-direction:column;gap:1px;font-size:clamp(12px,3.45vw,16px);min-height:47px;padding:3px 1px;min-width:0}
  .map-foot .ic{width:19px;height:19px}

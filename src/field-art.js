@@ -92,7 +92,7 @@ export function brushes(c,initialSeed=638) {
     c.fillRect(0,0,WIDTH,HEIGHT);
     for(let i=0;i<21000;i++){
       c.fillStyle=random()>.54?'#86502210':'#fffefa38';
-      c.fillRect(random()*WIDTH,random()*HEIGHT,range(.3,2),range(.2,1));
+      c.fillRect(random()*WIDTH,random()*HEIGHT,range(.15,.8),range(.1,.5));
     }
     // Broken groups of closely ruled furrows and the boundaries of fields.
     for(let j=0;j<12;j++) for(let i=0;i<5;i++){
@@ -101,15 +101,15 @@ export function brushes(c,initialSeed=638) {
         const rule=(t,r)=>[t*w+r*6,r*h+bow*(1-t*t)];
         for(let r=-1;r<1;r+=.092){
           const offset=range(-.12,.14);
-          line(points(12,t=>rule((t*2-1)*(.84+offset),r)),'#5c493542',.38);
+          line(points(12,t=>rule((t*2-1)*(.84+offset),r)),'#5c49354a',.18);
         }
-        line([rule(-1,-1),rule(-1,1),...points(15,t=>rule(2*t-1,1))],'#57492f4a',.55);
+        line([rule(-1,-1),rule(-1,1),...points(15,t=>rule(2*t-1,1))],'#57492f4a',.26);
       });
     }
     for(let i=0;i<12;i++){
       const y=range(5,HEIGHT);
       const run=points(80,t=>[t*WIDTH,y+11*Math.sin(t*12+i)+8*Math.sin(t*21)]);
-      line(run,'#ffefd5',1.55);line(run,'#76573b50',.5);
+      line(run,'#ffefd5',.82);line(run,'#76573b50',.23);
     }
     c.fillStyle=gradient(center-8,0,center+6,0,['#d5a66700','#9462331c','#74481229','#fff5db55','#fff6e000']);
     c.fillRect(center-8,0,14,HEIGHT);
@@ -144,79 +144,96 @@ export function brushes(c,initialSeed=638) {
       }
     });
   }
-  function river(y,depth,detail){
+  function river(y,depth){
     const edge=(t,r)=>[t*WIDTH,y+depth*r+3*Math.sin(16*t)+2*Math.sin(45*t+r)+1.3*Math.sin(63*t+3*r)+.63*Math.sin(161*t+23*r)];
     shape([...points(185,t=>edge(t,-.5)),...points(185,t=>edge(1-t,.5))],'#e2d6c2');
-    const count=detail?45:17;
+    const count=45;
     for(let i=0;i<=count;i++){
       const bank=Math.min(i,count-i);
       const r=i/count-.5;
-      line(points(185,t=>edge(t,r)),bank===0?ink:bank<5?'#343745cb':'#424957a0',(bank===0?1.25:.6)/(detail?magnification:1));
+      line(points(185,t=>edge(t,r)),bank===0?ink:bank<5?'#343745cb':'#424957a0',(bank===0?1.25:.6)/magnification);
     }
   }
   function stream(way){
     const [x,y]=way.at(.5),d=way.lane?-1:1;
-    const run=(t,r)=>[x+d*t,y+4*Math.sin(t*.085)+t*.29+r*(8+2*Math.sin(t*.05))*Math.min(1,(82-t)/56)+.5*Math.sin(t*.78+6*r)];
+    const run=(t,r)=>[x+d*t,y+2*Math.sin(t*.14)+t*.12+r*(4+Math.sin(t*.11))*Math.min(1,(26-t)/19)+.16*Math.sin(t*.78+6*r)];
     for(let i=-8;i<=8;i++){
-      line(points(125,t=>run(237*t-155,i/8)),Math.abs(i)===8?ink:'#3e4859cc',Math.abs(i)===8?1:.55);
+      line(points(182,t=>run(206*t-180,i/8)),Math.abs(i)===8?ink:'#3e4859cc',Math.abs(i)===8?.35:.16);
     }
   }
   function roads(paths){
     const routes=paths.flat().map(t=>t.path);
-    routes.push([[center,paths.at(-1)[0].end],[center,HEIGHT+2]]);
-    for(const [w,col] of [[9,'#ffedd0'],[6.4,'#484342'],[4.75,'#ffe4c1'],[2.4,'#907967'],[1.6,'#ffeac9']]){
+    routes.push([[center,0],[center,paths[0][0].start]],[[center,paths.at(-1)[0].end],[center,HEIGHT+2]]);
+    for(const [w,col] of [[6.4,'#ffedd0'],[5.3,'#514737'],[4.35,'#ffe4c1'],[2.1,'#998673'],[1.5,'#ffeac9']]){
       for(const path of routes)line(path,col,w);
     }
     for(const [way] of paths){
       oval(center,way.end,1.25,1.25,ink);
     }
   }
-  function landscape(paths,weather,detail){
+  function landscape(paths,weather){
     paper(weather);
     const decor=[];
     const place=(...pieces)=>decor.push(...pieces);
-    const clump=(x,y,s)=>place([0,x-8,y-7,s],[1,x+8,y-5,s*.78],[0,x,y+6,s*.91]);
-    clump(39,40,35);clump(338,42,36);
-    place([0,87,30,30],[1,64,40,29],[4,72,68,38],[0,24,79,31],[1,39,94,28],[9,67,91,32],
-      [1,285,36,32],[0,264,55,30],[0,311,32,32],[1,352,77,35],[0,367,101,33],[1,317,64,31]);
+    // Use the same miniature sizes throughout the sheet. Clusters are
+    // assembled from separate pieces, including every tree and fence.
+    const grove=(x,y,d=1)=>place([0,x-3*d,y-4,12],[1,x+3*d,y-2,10],[0,x,y+2,11]);
+    const farm=(x,y,d=1)=>place([7,x,y,12],[4,x+9*d,y+2,9],[9,x+3*d,y+5,11],[8,x-7*d,y+5,7]);
+    const sheaves=(x,y)=>place([8,x-5,y-2,7],[8,x+4,y-3,8],[8,x,y+1,8]);
+    // The approach to the first junction.
+    grove(159,35);grove(224,40);grove(230,33);
+    farm(165,65);place([1,151,64,11],[11,172,71,9],[1,233,77,13]);
+    sheaves(221,62);place([9,221,68,14],[0,164,89,11],[0,228,94,12]);
+    // Outlying fields on either side of the route plan.
+    for(const side of [-1,1]){
+      const edge=n=>center+side*n;
+      hills(edge(112),38,66,57,side<0);
+      grove(edge(86),26);farm(edge(76),48,side);grove(edge(111),66);
+      for(let k=0;k<7;k++){
+        const y=28+61*k+range(-15,16);
+        grove(edge(range(138,170)),y,side);
+        if(k%2===0)farm(edge(range(126,149)),y+22,side);
+        else sheaves(edge(range(148,164)),y+21);
+        grove(edge(range(90,111)),y+37,side);
+      }
+    }
     for(const [i,pair] of paths.entries()){
       for(const way of pair){
         const {start,end,type,lane}=way;
-        const mid=(start+end)/2,dir=lane?-1:1;
-        const edge=lane?WIDTH:0;
-        const x=n=>edge+dir*n;
-        if(type==='ridge')hills(x(i?0:7),mid-5,i?82:85,i?79:126,lane);
+        const side=lane?1:-1,mid=(start+end)/2,x=way.at(.5)[0];
+        const edge=n=>x+side*n;
+        const road=(t,offset)=>way.at(t)[0]+side*offset;
+        if(type==='ridge')hills(edge(16),mid,49,68,!lane);
         if(type==='ford'||type==='causeway')stream(way);
-        if(type==='causeway')place([12,way.at(.5)[0],mid+20,41]);
-        // Every pair needs the outer strip around its midpoint clear
-        // for its two signs. The landscape stays put through the march.
-        const u=i?158:57,v=i===2?mid-5:i?mid+12:start+6;
+        if(type==='causeway')place([12,x,mid+9,19]);
+        grove(road(.22,33),start+25,side);
         if(type==='village'){
-          place([4,x(u+22),v-3,i?24:29],[i?6:5,x(u-5),v,i?41:60]);
-          if(i)place([4,x(48),end-9,31],[11,x(22),end-10,32]);
-          else place([11,x(23),v-11,33],[11,x(17),v-1,27]);
+          place([5,edge(33),mid-4,20],[4,edge(23),mid,11],[6,edge(43),mid+3,15],
+            [4,edge(30),mid+10,12],[11,edge(20),mid+7,12],[9,edge(38),mid+12,12]);
+        }else if(type==='orchard'){
+          for(let row=0;row<3;row++)for(let col=0;col<3;col++)
+            place([2,edge(23+col*7+row%2),mid+row*8-4,9]);
+          place([9,edge(26),mid+16,12],[9,edge(37),mid+16,12]);
+        }else if(type==='plain'){
+          sheaves(edge(27),mid+4);farm(edge(39),mid-9,side);
+        }else{
+          place([type==='ridge'?0:3,edge(30),mid+14,15],[1,edge(22),mid+16,10]);
+          grove(edge(37),mid-10,side);
         }
-        if(type==='orchard'){
-          for(let row=0;row<2;row++)for(let col=0;col<(i?3:4);col++)
-            place([2,x(u-(i?15:25)+col*18+row*3),v-18+row*20,i?20:22]);
+        if(i<2){
+          place([1,road(.75,29),end-25,11],[0,road(.75,34),end-30,13]);
+          if(lane)farm(road(.92,30),end-4,side);
+          else grove(road(.94,29),end-6,side);
         }
-        if(type==='plain'){
-          place([8,x(u-15),v-5,23],[8,x(u+3),v,23],[8,x(u+21),v-6,24],
-            [7,x(43),end-7,37]);
+        // Keep the centre of both lanes open for the marching figures.
+        if(!lane&&i<2){
+          if(type==='plain')sheaves(center,mid+3);
+          else grove(center,mid+2);
+          place([9,center+3,mid+10,12]);
         }
-        if(type==='ridge'||type==='causeway'||type==='ford'){
-          place([type==='ridge'?0:3,x(i?52:64),start+17,32],[0,x(26),start+11,28]);
-          if(i)place([1,x(173),v+7,25],[0,x(150),mid+2,30]);
-        }
-        if(type!=='plain'&&!(i&&type==='village')){
-          clump(x(35),end-1,29);
-          if(type==='orchard'||type==='village'||type==='ridge')place([1,x(62),end+6,27]);
-        }
+        if(i<2)grove(edge(66),end-17,side);
       }
     }
-    const mid=(paths[0][0].end+paths[0][0].start)/2;
-    place([1,189,mid+4,32],[1,213,mid+13,35],[9,180,mid+22,42],[1,151,mid+14,25]);
-    place([9,318,347,36],[10,79,431,38],[0,370,411,26],[1,76,331,25]);
     // The two banks are placed once. The full map shows this same farm,
     // church, hay and trees with the same bridge between them.
     const bank=(i,x,y,size)=>place([i,...onSheet(x,y),size/magnification]);
@@ -228,9 +245,9 @@ export function brushes(c,initialSeed=638) {
     for(const [x,y] of [[48,155],[333,197]]){
       bank(0,x-8,y-7,36);bank(1,x+8,y-5,28);bank(0,x,y+6,32);
     }
-    place([3,107,462,34],[3,284,448,34],[1,55,439,26],[1,346,439,31],
-      [7,55,491,31],[4,84,490,24],[9,65,503,30],[1,118,496,23],[3,28,507,34],[8,93,507,20]);
-    river(riverY,97/magnification,detail);
+    grove(115,433);grove(267,427);farm(108,484);grove(73,493);
+    place([3,126,474,15],[3,265,478,16],[1,281,486,12]);
+    river(riverY,97/magnification);
     roads(paths);
     decor.sort((a,b)=>a[2]-b[2]).forEach(piece=>terrain(...piece));
   }

@@ -1,31 +1,30 @@
 // Coordinates are in a 390-point field book. Y always increases in the
 // direction of retreat. Keep each junction anchored to the same sheet.
-import {queue,roadNames,foes,ordinal,jobs,roadOrdinal} from './retreat-model.js';
+import {queue,roadNames,foes,ordinal,jobs,roadOrdinal,showCount} from './retreat-model.js';
 
-export const WIDTH=390, HEIGHT=514, FORK=143;
+export const WIDTH=390, HEIGHT=514, FORK=86;
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(n,hi));
 export const center=194;
 // The whole close-up, including the far bank, fits on the printed sheet.
 export const riverY=452, magnification=4, crossingY=280, lastJunction=425;
-const levels=[FORK,237,331,lastJunction];
+const levels=[FORK,199,312,lastJunction];
+export const initialView=s=>s.leg===3?'bridge':s.route<0?'map':'field';
 export const bridgeWindow={
   x:center-center/magnification, y:riverY-crossingY/magnification,
   width:WIDTH/magnification, height:HEIGHT/magnification
 };
-// The fixed point lets both scales share the same physical bridge. Use
-// identical coordinates for paper, miniatures, the frame and the locator.
-export const pivot={x:center,y:bridgeWindow.y*magnification/(magnification-1)};
-export function cameraAt(t) {
-  const scale=1+(magnification-1)*clamp(t,0,1);
-  return {scale,x:pivot.x*(1-scale),y:pivot.y*(1-scale)};
+// The two close views have the same scale. Only the position changes.
+export function cameraAt(t,area=bridgeWindow) {
+  const k=clamp(t,0,1);
+  return {scale:1+(magnification-1)*k,x:-area.x*magnification*k,y:-area.y*magnification*k};
 }
 export function onSheet(x,y){
   return [bridgeWindow.x+x/magnification,bridgeWindow.y+y/magnification];
 }
-export function frameAt(t){
-  const {scale,x,y}=cameraAt(t);
-  return {left:bridgeWindow.x*scale+x,top:bridgeWindow.y*scale+y,
-    width:bridgeWindow.width*scale,height:bridgeWindow.height*scale};
+export function frameAt(t,area=bridgeWindow){
+  const {scale,x,y}=cameraAt(t,area);
+  return {left:area.x*scale+x,top:area.y*scale+y,
+    width:area.width*scale,height:area.height*scale};
 }
 export function bridgeTap(x,y,atBridge=false) {
   // Until the column arrives, the upper part of the frame is still a
@@ -39,12 +38,12 @@ export function roadsFor(map,leg=0) {
     const i=index+leg,start=levels[i],end=levels[i+1];
     const bias=Math.sin(map.seed*2.013+i*3.123+lane*59);
     const direction=lane?1:-1;
-    const sweep=89+i*1.5+bias*3;
+    const sweep=31+bias*2;
     const at=t=>{
       t=clamp(t,0,1);
       if(t===0||t===1)return [center,t?end:start];
-      const x=center+direction*Math.pow(Math.sin(Math.PI*t),.75)*
-        (sweep+3*Math.sin(4*Math.PI*t+bias)+2*Math.cos(7*Math.PI*t));
+      const x=center+direction*Math.pow(Math.sin(Math.PI*t),1.4)*
+        (sweep+1.9*Math.sin(4*Math.PI*t+bias)+1.1*Math.cos(7*Math.PI*t));
       return [x,start+(end-start)*t];
     };
     return {type,lane,start,end,at,path:Array.from({length:81},(_,k)=>at(k/80))};
@@ -70,6 +69,31 @@ export function columnPoint(way,progress,behind=0,incoming) {
   return path.at((y-path.start)/(path.end-path.start));
 }
 
+// All distances are on the same printed map. Keep the pursuit clear of
+// the inset and show enough of the road ahead to read the movement arrow.
+// The camera depends on committed position, never the size of a draft move.
+export function fieldLayout(trail,progress){
+  const way=trail.at(-1),previous=trail.at(-2);
+  const [x,y]=columnPoint(way,progress);
+  const [gx]=columnPoint(way,progress,33,previous);
+  const [ex]=columnPoint(way,progress,58,previous);
+  const [bend]=way.at(progress+39/(way.end-way.start));
+  // At a junction the camera is identical from either road, including
+  // on reload before the player has actually issued the next order.
+  const ahead=x+(bend-x)*Math.min(1,progress*4);
+  // The outer escort bases are 86 points either side of the wagon.
+  // Protect those margins first, even when the incoming road bends sharply.
+  const low=Math.max(x-70,gx-76,ex-52,ahead-90);
+  const high=Math.min(x-27,gx-21,ex-21,ahead-8);
+  const ideal=(x*2+gx+ex+ahead)/5-center/magnification;
+  const left=clamp(low>high?(low+high)/2:clamp(ideal,low,high),x-70,x-27);
+  const area={x:left,y:y-73,width:bridgeWindow.width,height:bridgeWindow.height};
+  return {area,point:[x,y],
+    column:[(x-left)*magnification,292],
+    guard:[clamp((gx-left)*magnification,84,304),160],
+    enemy:[clamp((ex-left)*magnification,84,208),60]};
+}
+
 // A single trail from the march's start, including the currently previewed
 // fork. Rebuild it from committed orders, including after resuming a save.
 export function marchTrail(paths,p,journal) {
@@ -86,18 +110,18 @@ export function locator(p,journal) {
   const trail=marchTrail(paths,p,journal);
   const leg=p.s.leg;
   const progress=movement(p,journal)?.from;
-  const point=leg===3?[center,riverY]:columnPoint(trail.at(-1),progress);
+  const {point,area}=leg===3?{point:[center,riverY],area:bridgeWindow}:fieldLayout(trail,progress);
   const poly=(way,end=1)=>Array.from({length:21},(_,i)=>way.at(i*end/20).map(Math.round).join(',')).join(' ');
   const ink=trail.map((way,i)=>poly(way,i===leg?progress:1));
   if(leg===3)ink.push(point.join(','));
-  return {roads:paths.flat().map(way=>poly(way)),ink:ink.join(' '),point};
+  return {roads:paths.flat().map(way=>poly(way)),ink:ink.join(' '),point,area};
 }
 
 export function roadTap(paths,s,x,y) {
   for (const [leg,pair] of paths.entries()) {
     if(y<pair[0].start+3||y>pair[0].end-3)continue;
     if (Math.abs(y-(pair[0].start+pair[0].end)/2)<15&&
-        (Math.abs(x-55)<36||Math.abs(x-334)<36)) {
+        (Math.abs(x-77)<52||Math.abs(x-313)<52)) {
       return leg===s.leg&&s.route<0?{action:'route',n:Number(x>center)}:{action:'overview'};
     }
     const distance=pair.map(t=>Math.min(...t.path.map(([a,b])=>Math.hypot(x-a,y-b))));
@@ -128,7 +152,7 @@ export function situation(p) {
   const casualties=losses.concat(dispersed);
   const threat=free?'Unopposed':foes[f.kind]+' '+attack;
   const {span=[],ferry}=p.wave??{};
-  const name=onRiver?'River crossing':roadNames[f.type]+' · '+(s.left+f.extra)+' sections left';
+  const name=onRiver?'River crossing':roadNames[f.type]+' · '+showCount(s.left+f.extra,'section')+' left';
   const summary=[name,threat,'Rear guard '+defence,'Column '+waiting.length,...(onRiver?[p.wave.split]:[]),
     ...detached,s.scattered.length+' scattered',s.safe.length+' safe',p.outcome,p.advance].join('. ');
   return {line,figures,slots,attack,defence,free,waiting,onDuty,casualties,threat,ferry,span,summary};

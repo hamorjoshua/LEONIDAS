@@ -54,9 +54,9 @@ function close() {
   if (focusBefore?.isConnected) focusBefore.focus({preventScroll:true});
   focusBefore=null;
 }
-function render(requested,announce='',arriving=false) {
+function render(requested,announce='') {
   const old=document.activeElement;
-  const previousView=(arriving||requested)?main.querySelector('.command-board')?.dataset.view:null;
+  const previousView=requested?main.querySelector('.command-board')?.dataset.view:null;
   const keyboard=old?.matches('button:focus-visible');
   const scroll=main.querySelector('.column')?.scrollLeft??0;
   p=draft(game.s,requested);
@@ -106,7 +106,8 @@ function issue() {
     main.classList.remove('resolving');
     main.removeAttribute('aria-busy');
     const arriving=p.s.leg<3&&game.s.leg===3&&!game.s.result;
-    render(null,report+(arriving?' Zoomed in on the bridge at the foot of the map.':''),arriving);
+    const fork=game.s.leg<3&&game.s.route<0&&!game.s.result;
+    render(null,report+(arriving?' The army has reached the river.':fork?' Choose the next road.':''));
     main.classList.remove('issued');
     requestAnimationFrame(()=>main.classList.add('issued'));
   });
@@ -132,8 +133,10 @@ function dispatch(action,n,op){
   if(resolving||main.querySelector('.moving-lens'))return;
   const s=game.s;
   switch(action) {
+    case 'column':
+    case 'bridge':
     case 'zoom': {
-      const message=toggleAtlas();
+      const message=toggleAtlas(action==='zoom'?undefined:action==='column'?'field':'bridge');
       if(message)$('#spoken').textContent=message;
       return;
     }

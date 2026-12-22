@@ -6,11 +6,13 @@ A fighting retreat for one player. Lead twelve regiments over three roads, cross
 
 In campaign 638, start on the ridge and retreat **down the map**. Red forces approach from the top. Blue regiments protect the wagon. Each rear-facing figure represents one point of guard strength. Tap the figure to identify its regiment. The plaque beside the wagon counts regiments in the column. The bridge at the bottom is your destination.
 
-Tap a road or its sign to plan a route. The direct road delivers guns. A detour can bring a scattered regiment back. Try a few orders and watch the rear guard, enemy strength and gold movement arrow change. Tap the outcome beside **Issue order** for the full forecast. On phones, **All orders** opens the full list alongside the rear guard.
+At the first fork, compare the distance, reward and opening engagement on each road. The direct route delivers guns. A detour can bring back a scattered regiment. Tap a sign or route card to see the column up close. **Change road** lets you compare again until you commit your first order on that road.
 
-Only **Issue order** spends a turn. Your choice of road holds until the next junction. The wagon travels down one map, leaving a red trail behind it. At each junction the signs move to the next pair of roads. Tap an earlier or future road for the itinerary.
+Try a few orders and watch the rear guard, enemy strength and gold movement arrow change. Tap the outcome beside **Issue order** for the full forecast. On phones, **All orders** opens the full list alongside the rear guard.
 
-Tap the bridge or **Bridge 4×** to inspect the area inside the red corners. The inset shows the enlarged area in red and your column in blue. Tap **Full map** to pull back. The view zooms in automatically at the end of Road III. Looking around preserves your planned order and takes no time.
+Only **Issue order** spends a turn. The view follows the wagon down the road, leaving a red trail. It pulls back at the next fork. At the end of Road III the view follows the column to the bridge at the same scale.
+
+Tap **Full map** to look around without changing your order. The red corners mark the area you were viewing. Tap **Column** to return or **Bridge** to inspect the crossing. On the inset, the red rectangle marks the visible area and the blue dot tracks the column.
 
 At the river, **Wave size** counts everyone crossing by bridge and ferry together. A ferry automatically takes the last regiment still in the column. Regiments on the far bank are already safe.
 
