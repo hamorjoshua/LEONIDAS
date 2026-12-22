@@ -1,7 +1,7 @@
 import {WIDTH,HEIGHT,center,riverY,roadsFor,movement,situation,marchTrail,roadTap,
   magnification,bridgeWindow,bridgeTap,cameraAt,lastJunction,fieldLayout} from './march-map.js';
 import {bindMapInput,cameraPlan,followWagon,screenPoint,sheetPoint,visibleArea,whole} from './map-camera.js';
-import {scenery} from './map-scenery.js';
+import {survey} from './map-scenery.js';
 import {brushes,ready} from './field-art.js';
 import {ordinal,jobs,roadNames,roadOrdinal} from './retreat-model.js';
 import {rear,opponent} from './miniatures.js';
@@ -101,16 +101,19 @@ function retreat(b,p,v,k,hits,layout,demolished){
   const [x,y]=layout.column,[gx,gy]=layout.guard,[ex]=layout.enemy;
   contact(b,p,v,k,hits,gx,gy,ex,true);
   if(demolished)b.terrain(15,ex+(ex<165?1:-1)*79,49,31);
+  const flank=Math.min(4,v.waiting.length),file=v.waiting.length-flank;
+  // Only move a rank off the bend as far as its actual width requires.
+  const margin=16+file*10;
+  const fileX=clamp(layout.fileX,margin,WIDTH-margin);
   const detached=v.onDuty;
   if(detached.length){
     const first=detached.find(t=>t.id===a.unit)??detached[0];
-    const dx=x>center?68:WIDTH-68;
+    const dx=fileX>center?68:WIDTH-68;
     detached.forEach(({id},i)=>regiment(b,hits,s,id,dx+offset(i,detached.length,18),222,34,true));
     caption(b,hits,'army',dx,236,ordinal(first.id+1)+' '+jobs[first.op]+(detached.length>1?' +'+(detached.length-1):''),green,null,12);
   }
-  // A marching file behind the wagon, with an escort on either side.
-  const flank=Math.min(6,v.waiting.length),file=v.waiting.length-flank;
-  v.waiting.slice(flank).forEach((id,i)=>regiment(b,hits,s,id,x+offset(i,file,21),y-60,39,true));
+  // Keep the escorts close to the wagon so they clear the roadside buildings.
+  v.waiting.slice(flank).forEach((id,i)=>regiment(b,hits,s,id,fileX+offset(i,file,20),y-60,38,true));
   v.waiting.slice(0,flank).forEach((id,i)=>{
     const side=i%2?1:-1;
     regiment(b,hits,s,id,x+side*(33+Math.floor(i/2)*21),y-9,40,true);
@@ -244,8 +247,9 @@ export function attachAtlas(main,p,journal,choose,reason='reset'){
     if(wide){
       corners.style.cssText=`left:${(box.x*scale+x)*100/WIDTH}%;top:${(box.y*scale+y)*100/HEIGHT}%;width:${box.width*scale*100/WIDTH}%;height:${box.height*scale*100/HEIGHT}%`;
     }
-    signs.forEach((sign,i)=>{
-      const sx=(i?323:67)*scale+x,sy=paths[s.leg][i].at(.5)[1]*scale+y;
+    signs.forEach(sign=>{
+      const [u,v]=paths[s.leg][Number(sign.dataset.n)].label;
+      const sx=u*scale+x,sy=v*scale+y;
       sign.hidden=!wide||sx<51||sx>WIDTH-51||sy<28||sy>HEIGHT-28;
       if(!sign.hidden){
         sign.style.left=(sx/WIDTH*100-12.3)+'%';
@@ -257,7 +261,7 @@ export function attachAtlas(main,p,journal,choose,reason='reset'){
     if(atBridge)return null;
     const progress=mix(advance.from,advance.to,stepAt(elapsed,.03,1));
     const way=trail.at(-1);
-    const distance=(advance.to-advance.from)*(way.end-way.start)*magnification;
+    const distance=(advance.to-advance.from)*way.length*magnification;
     const shortMove=distance>0&&distance<55?way.at(advance.to):null;
     return {...fieldLayout(trail,progress),progress,shortMove};
   }
@@ -318,7 +322,7 @@ export function attachAtlas(main,p,journal,choose,reason='reset'){
       for(const [i,pair] of paths.entries()){
         for(const t of pair){
           if(i===s.leg&&signs.length&&!signs[t.lane].hidden)continue;
-          b.text(roadOrdinal[i]+' · '+roadNames[t.type],t.lane?325:65,(t.start+t.end)/2,14.5/scale);
+          b.text(roadOrdinal[i]+' · '+roadNames[t.type],...t.label,14.5/scale);
         }
       }
       if(atBridge)caption(b,hits,'army',center,349,s.safe.length+' safe  ·  7 required',s.safe.length>=7?green:blue);
@@ -340,8 +344,9 @@ export function attachAtlas(main,p,journal,choose,reason='reset'){
       // One bounded texture (2340 x 3084), shared across every order.
       const paper=resize(backdrop,WIDTH*6);
       if(!paper)return failed();
-      surfaces.pieces=scenery(paths,s.map.seed);
-      brushes(paper,s.map.seed).landscape(paths,s.map.weather,surfaces.pieces);
+      const land=survey(paths,s.map.seed);
+      surfaces.pieces=land.pieces;
+      brushes(paper,s.map.seed).landscape(paths,s.map.weather,land);
       surfaces.seed=s.map.seed;
     }
     sheet.parentElement.classList.remove('art-error');

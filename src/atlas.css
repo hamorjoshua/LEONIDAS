@@ -36,7 +36,7 @@
 .alternatives b{font-size:20px}
 .alternatives small{font:600 14px/1.2 var(--serif);color:var(--blue)}
 .route-choice p{margin-top:10px;text-align:center}
-.road-sign{position:absolute;left:4.9%;top:var(--fork);transform:translateY(-50%);flex-direction:column;gap:0;min-height:12.4cqw;width:24.6%;font-size:4.65cqw;line-height:1.06;padding:4px}
+.road-sign{position:absolute;left:4.9%;top:50%;transform:translateY(-50%);flex-direction:column;gap:0;min-height:12.4cqw;width:24.6%;font-size:4.65cqw;line-height:1.06;padding:4px}
 .road-sign:last-child{left:auto;right:4.9%}
 .road-sign span{font-size:3.25cqw;white-space:nowrap}
 .map-foot{display:grid;grid-template-columns:2fr 1fr 1fr;border-top:1px solid #935619;background:var(--vellum)}

@@ -1,6 +1,7 @@
 // The march and river close-up share the printed paper and loose pieces.
 // A miniature is anchored at the centre of its base, in field-book points.
 import {WIDTH,HEIGHT,center,riverY,crossingY,approachAt} from './march-map.js';
+import {printDistricts} from './field-ink.js';
 import {aspect} from './map-scenery.js';
 
 const stock='#ffedce',ink='#3b3730';
@@ -103,56 +104,23 @@ export function brushes(c,initialSeed=638) {
     c.fillStyle=weather==='rain'?'#d0d5cd':weather==='fog'?'#fcf9ef':stock;
     c.fillRect(0,0,WIDTH,HEIGHT);
     c.save();
-    c.globalAlpha=weather==='fog'?.46:weather==='rain'?.52:.59;
+    c.globalAlpha=weather==='fog'?.49:weather==='rain'?.55:.61;
     c.drawImage(engraving.image,0,0,WIDTH,HEIGHT);
     c.restore();
+    // Reserve the engraved mountain flanks. The valley floor takes the
+    // local survey, with only a faint impression of the original plate.
+    const wash=weather==='fog'?'#e4dfcf':weather==='rain'?'#e8dec9':stock;
+    c.fillStyle=gradient(0,0,WIDTH,0,[wash+'03',wash+'80',wash+'96',wash+'80',wash+'03']);
+    c.fillRect(0,0,WIDTH,HEIGHT);
     c.fillStyle=gradient(0,0,WIDTH,0,['#77320842','#98450905','#ffffff00','#98450905','#77320842']);
     c.fillRect(0,0,WIDTH,HEIGHT);
   }
 
-  // Fine engraved hachures on the shoulder of the ridge, curving around
-  // each spur. Ink stays on the paper under the stone and pine pieces.
-  function relief(way){
-    const side=way.lane?1:-1;
-    // Each contour begins farther up the hill than the previous one.
-    // Avoid collapsing them to a single point at either end of the spur.
-    const contour=(t,r)=>{
-      const [x,y]=way.at(t);
-      const spine=13+4*Math.cos(8*t+.45*r)+3.8*Math.cos(15*t-.32*r)+1.8*Math.sin(30*t+.6*r);
-      const offset=spine+24*r+3*r*Math.sin(13*t);
-      return [x+side*offset,y+2*Math.sin(t*8+r)-r*3];
-    };
-    for(let j=0;j<=28;j++){
-      const r=j/28,depth=Math.sin(r*Math.PI);
-      const from=.16-depth*.095+range(-.018,.018),to=.80+depth*.14+range(-.02,.02);
-      line(points(90,t=>contour(from+(to-from)*t,r)),'#65534099',.14+.13*depth);
-    }
-    for(let i=0;i<98;i++){
-      const t=.12+.76*(i+.5)/98;
-      const from=.27+.09*Math.cos(t*27);
-      line([contour(t,from),contour(t+.015*Math.sin(15*t),from+range(.11,.33))],'#47382a84',.17);
-    }
-  }
-
-  // Both banks share the same centre line. The small streams narrow at
-  // their springs. Reed strokes and sandbanks pick out shallow water.
-  function water(way){
-    const large=!way,marsh=way?.type==='causeway';
-    const [x0,y0]=large?[center,riverY]:way.at(.5);
-    const width=large?WIDTH:x0+32;
+  function water({start,end,cx,main:large,marsh,bank:ordinate}){
+    const width=end-start;
     const bank=(t,r)=>{
-      const x=t*width,u=x-x0;
-      // Round the head of the millpond and let it bend up the valley.
-      const end=Math.max(0,u/32);
-      const upstream=end*end*(3-2*end);
-      const bend=large?2.8*Math.sin(u*.053)+2*Math.sin(u*.107):
-        (4.7*Math.sin(u*.09)+1.7*Math.sin(u*.166))*(1-upstream)-upstream*(marsh?6:8);
-      const depth=large?12.65:marsh?9:4.5;
-      const round=Math.max(0,(end-.76)/.24);
-      const taper=large?1:Math.sqrt(Math.max(0,1-round*round));
-      const pool=large?0:3.8*upstream;
-      const ripples=.82*Math.sin(.26*u+.8*r)+.33*Math.cos(.56*u+1.5*r)+.22*Math.sin(.81*u-2*r);
-      return [x,y0+bend+taper*(r*(depth+pool+1.2*Math.sin(u*.12))+ripples)];
+      const x=start+t*width;
+      return [x,ordinate(x,r)];
     };
     const n=large?295:290;
     const bed=[...points(n,t=>bank(t,-1)),...points(n,t=>bank(1-t,1))];
@@ -166,13 +134,13 @@ export function brushes(c,initialSeed=638) {
       const t=random(),r=random()<.5?-1:1,[x,y]=bank(t,r);
       const dy=r*range(.38,1.48);
       line([[x,y],[x+dy*.45,y+dy]],'#41312287',.17);
-      if((marsh||!large&&t>.91)&&random()<.42){
+      if((marsh||!large&&Math.abs(x-cx)<22)&&random()<.42){
         for(let h=-1;h<2;h++)line([[x,y+dy],[x+h*.82,y+dy-range(1,2)]],'#594c32b8',.22);
       }
     }
     if(!large&&!marsh){
       for(const side of [-1,1])for(let i=0;i<13;i++){
-        const t=(x0+side*range(4,16))/width;
+        const t=(cx-start+side*range(4,16))/width;
         const [x,y]=bank(t,range(-.67,.67));
         oval(x,y,range(.48,1.3),.43,'#5f5446');
         oval(x-.07,y-.12,.46,.29,'#fff2cf');
@@ -181,24 +149,38 @@ export function brushes(c,initialSeed=638) {
   }
 
   function roads(paths){
-    const routes=paths.flat().map(t=>t.path);
+    const routes=paths.map(([main])=>main.path);
+    const detours=paths.map(([,way])=>way.path.filter(([,y])=>y<way.merge)
+      .concat([[way.xAt(way.merge),way.merge]]));
     routes.push(points(70,approachAt),
       [[center,paths.at(-1)[0].end],[center,HEIGHT+2]]);
     // Two fine edges enclose an unruled, pale roadbed. Outline the whole
     // network before filling it to leave the junctions open.
     for(const [w,col] of [[6,'#fff2d5'],[4.95,'#48403b'],[4.12,'#f3d9af'],[3.42,'#ffedcc']]){
+      for(const path of detours)line(path,col,w-.87);
       for(const path of routes)line(path,col,w);
     }
     for(const pair of paths){
       for(const way of pair){
         if(way.type==='ford'){
-          const [x,y]=way.at(.5);
+          const [x,y]=way.site;
           local(x,y,-.18,()=>{
             for(let i=-4;i<=4;i++)line([[-3.9,i*.97],[3.9,i*.97-.25]],'#515b5c9b',.22);
           });
         }
+        // Wheel ruts and a line of short pen marks along the grass verge.
+        for(let j=1;j<way.path.length-1;j++){
+          const [x,y]=way.path[j],[u,v]=way.path[j+1];
+          if(way.lane&&y>=way.merge)break;
+          const a=Math.atan2(v-y,u-x);
+          const side=random()<.5?-1:1;
+          const r=side*(range(2.7,3.8)-(way.lane ? .44 : 0)),dx=-r*Math.sin(a),dy=r*Math.cos(a);
+          line([[x+dx,y+dy],[u+dx+range(-.34,.34),v+dy+range(-.23,.23)]],'#5d402895',range(.1,.26));
+          if(j%5!==0)line([[x+dx*.32,y+dy*.32],[u+dx*.32,v+dy*.32]],'#98634461',.14);
+        }
         for(let i=0;i<118;i++){
           const [x,y]=way.at(random());
+          if(way.lane&&y>=way.merge)continue;
           oval(x+range(-1.6,1.6),y,range(.06,.21),.1,'#99663488');
         }
       }
@@ -238,13 +220,14 @@ export function brushes(c,initialSeed=638) {
     }
   }
 
-  function landscape(paths,weather,pieces){
+  function landscape(paths,weather,district){
+    const {pieces}=district;
     paper(weather);
-    for(const way of paths.flat()){
-      if(way.type==='ridge')relief(way);
-      if(way.type==='ford'||way.type==='causeway')water(way);
-    }
-    water();
+    c.save();
+    c.beginPath();c.rect(14,5,WIDTH-28,HEIGHT-10);c.clip();
+    printDistricts(c,paths,district,{range,shape,line,oval,points});
+    c.restore();
+    district.water.forEach(water);
     roads(paths);
     compass();
     // Offset the originals off the paper to bake only the contact shadows.

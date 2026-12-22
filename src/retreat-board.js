@@ -1,4 +1,4 @@
-import {situation,roadCaption,signPosition,initialView} from './march-map.js';
+import {situation,roadCaption,roadsFor,initialView} from './march-map.js';
 import {active,won} from '../sim/campaign.js';
 import {ico,crest,finishes} from './insignia.js';
 import {miniature} from './miniatures.js';
@@ -35,7 +35,7 @@ function atlas(p,v) {
   const detail=roads?showCount(s.left+f.extra,'section')+' left':
     showCount(s.map.deadline-s.turn,'order')+' left';
   return `<section class="theatre" aria-label="Retreat map">
-    <div class="atlas" style="--fork:${signPosition(s.leg)}%">
+    <div class="atlas">
       <div class="sheet" role="img" tabindex="0" aria-label="${v.summary}" aria-describedby="map-help"></div>
       <span class="sr" id="map-help">Drag to pan. Pinch or scroll to zoom. Use arrow keys to pan, plus and minus to zoom, zero for the full map and Home to follow the army.</span>
       <p class="fallback">${v.summary}</p>
@@ -56,9 +56,11 @@ function atlas(p,v) {
 }
 function routeChoice(p){
   if(p.fronts.length!==2)return '';
+  const ways=roadsFor(p.s.map)[p.s.leg];
+  const choices=ways[0].side<0?p.fronts:p.fronts.slice().reverse();
   return `<section class="route-choice" aria-label="Compare roads">
     <div class="section-title"><h3>Road ${roadOrdinal[p.s.leg]} · Choose a route</h3><button class="link" data-do="advice">${ico('quill')} Advice</button></div>
-    <div class="alternatives">${p.fronts.map(r=>`<button data-do="route" data-n="${r.route}" class="outline">
+    <div class="alternatives">${choices.map(r=>`<button data-do="route" data-n="${r.route}" class="outline">
       <b>${roadNames[r.type]} · ${p.s.left+r.extra}</b>
       <span>${r.route?'Recover a straggler':'Gain field guns'}</span>
       <small>${foes[r.kind]} ${r.power} · Guard ${r.defence}</small>

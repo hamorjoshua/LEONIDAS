@@ -5,7 +5,7 @@ import {initial,legalOrders} from '../sim/campaign.js';
 import {play} from '../sim/play.js';
 import {adaptive} from '../sim/players.js';
 import {draft,restore,commit,record,scenarios,planOperation} from '../src/retreat-model.js';
-import {scenery,aspect} from '../src/map-scenery.js';
+import {survey,aspect} from '../src/map-scenery.js';
 import {board} from '../src/retreat-board.js';
 import {groups,overview} from '../src/retreat-panels.js';
 import {roadsFor,columnPoint,movement,situation,center,riverY,roadTap,marchTrail,
@@ -53,7 +53,7 @@ test('the close view tracks the wagon at bridge scale on both sides of every for
         if(prior)assert.deepEqual(fieldLayout([prior],1),fieldLayout(trail,0));
         let lastY=-1;
         for(let step=0;step<=40;step++){
-          const {area,point,column,guard,enemy}=fieldLayout(trail,step/40);
+          const {area,point,column,guard,enemy,fileX}=fieldLayout(trail,step/40);
           assert.equal(area.width,bridgeWindow.width);
           assert.equal(area.height,bridgeWindow.height);
           assert.ok(area.x>=0&&area.x+area.width<=WIDTH);
@@ -63,6 +63,9 @@ test('the close view tracks the wagon at bridge scale on both sides of every for
           assert.equal(pose.scale,magnification);
           assert.ok(Math.abs(point[0]*pose.scale+pose.x-column[0])<1e-8);
           assert.ok(Math.abs(point[1]*pose.scale+pose.y-column[1])<1e-8);
+          const [fx,fy]=columnPoint(road,step/40,15,prior);
+          assert.ok(Math.abs(fx*pose.scale+pose.x-fileX)<1e-8);
+          assert.ok(Math.abs(fy*pose.scale+pose.y-(column[1]-60))<1e-8);
           assert.ok(column[0]>=107&&column[0]<=WIDTH-107);
           assert.ok(guard[0]>=80&&guard[0]<=WIDTH-80);
           assert.ok(enemy[0]>=80&&enemy[0]<=WIDTH-80);
@@ -145,8 +148,12 @@ test('every generated fork runs down to its junction, with the enemy behind the 
       for(const [i,pair] of paths.entries()){
         for(const way of pair){
           assert.equal(way.type,map.roads[leg+i][way.lane].type);
-          assert.equal(way.start,[86,199,312][leg+i]);
-          assert.equal(way.end,[199,312,425][leg+i]);
+          if(!leg&&!i)assert.equal(way.start,86);
+          if(leg+i===2)assert.equal(way.end,lastJunction);
+          assert.ok(way.end-way.merge>=14);
+          assert.equal(way.merge,pair[0].merge);
+          assert.equal(way.xAt(way.merge+6),pair[0].xAt(way.merge+6));
+          assert.ok(pair[1].length>pair[0].length);
           assert.deepEqual(way.at(.5),all[leg+i][way.lane].at(.5));
           assert.deepEqual(way.at(0),pair[0].at(0));
           assert.deepEqual(way.at(1),pair[0].at(1));
@@ -154,7 +161,12 @@ test('every generated fork runs down to its junction, with the enemy behind the 
           else assert.deepEqual(way.at(0),all[leg+i-1][0].at(1));
           if(leg+i===2)assert.equal(way.at(1)[0],center);
           assert.ok(way.path.every(([x])=>x>104&&x<WIDTH-104));
-          assert.ok(pair[1].at(.5)[0]-pair[0].at(.5)[0]>62);
+          assert.equal(pair[0].side,-pair[1].side);
+          assert.ok((way.site[0]-pair[1-way.lane].xAt(way.site[1]))*way.side>50);
+          for(const f of [.15,.33,.50,.78,.95]){
+            const y=way.start+(way.merge-way.start)*f;
+            assert.ok((pair[1].xAt(y)-pair[0].xAt(y))*pair[1].side>0);
+          }
           assert.ok(way.path.every(([,y],j)=>!j||y>way.path[j-1][1]));
           assert.ok(way.end<riverY);
           if(!i)for(const t of [0,.5,1]){
@@ -170,9 +182,12 @@ test('every generated fork runs down to its junction, with the enemy behind the 
 test('the same seed places the same landmarks in the field, on the map and after reloading',()=>{
   for(const seed of [1,3,11,17,79,638,4146,6546,10000]){
     const map=generate(seed);
-    const pieces=scenery(roadsFor(map),seed);
+    const {pieces,tracks,plots}=survey(roadsFor(map),seed);
     const restored=restore(seed);
-    assert.deepEqual(scenery(roadsFor(restored.s.map),seed),pieces);
+    const replay=survey(roadsFor(restored.s.map),seed);
+    assert.deepEqual(replay.pieces,pieces);
+    assert.deepEqual(replay.plots,plots);
+    assert.deepEqual(replay.tracks,tracks);
     assert.ok(pieces.every((p,i)=>i===0||pieces[i-1].y<=p.y));
     assert.ok(pieces.every(p=>aspect[p.tile]&&p.x-p.w/2>=10&&p.x+p.w/2<=WIDTH-10&&p.y-p.h>=0&&p.y<HEIGHT));
   }
@@ -182,7 +197,20 @@ test('miniature bases leave both roads open across the campaign pool',()=>{
   const seen=new Set();
   for(let seed=1;seed<=10000;seed++){
     const paths=roadsFor(generate(seed));
-    const pieces=scenery(paths,seed);
+    const {pieces,water,hills,plots}=survey(paths,seed);
+    const count=t=>paths.flat().filter(w=>w.type===t).length;
+    assert.equal(hills.length,count('ridge'));
+    assert.equal(pieces.filter(p=>p.tile===24).length,1+count('ford'));
+    assert.equal(plots.filter(p=>p.kind==='orchard').length,count('orchard'));
+    assert.equal(plots.filter(p=>p.kind==='village').length,1+count('village'));
+    for(const piece of pieces){
+      const {x,y,tile}=piece;
+      if(tile===12)continue;
+      for(const r of water){
+        if(x>=r.start&&x<=r.end)assert.ok(y<r.bank(x,-1)||y>r.bank(x,1));
+      }
+      if(tile===24)assert.ok(water.some(r=>x>=r.start&&x<=r.end&&Math.abs(y-r.bank(x,-1))<6));
+    }
     for(const pair of paths){
       for(const way of pair){
         const {type,start,end}=way;
@@ -192,13 +220,17 @@ test('miniature bases leave both roads open across the campaign pool',()=>{
           if(y<start||y>end)continue;
           if(tile===2)fruitTrees++;
           if(tile===12){
-            assert.ok(Math.abs(x-pair[0].at(.5)[0])<.01);
+            assert.equal(x,pair[0].site[0]);
+            const channel=water.find(w=>w.cy===pair[0].site[1]);
+            assert.ok(channel.marsh&&y>=channel.bank(x,1)&&y-h<=channel.bank(x,-1));
+            assert.equal(pair[0].xAt(y),x);
+            assert.equal(pair[0].xAt(y-22),x);
             spans++;
             continue;
           }
           // Check the foot of each base and the middle of its silhouette.
           for(const height of [y,y-h*.46]){
-            const dx=Math.abs(x-way.at((height-start)/(end-start))[0]);
+            const dx=Math.abs(x-way.xAt(height));
             if(dx<3+w*.46)assert.fail('Seed '+seed+' piece '+tile+' covers '+type);
           }
         }
@@ -225,7 +257,7 @@ test('the trail, guard and convoy stay on the same sheet through both junctions 
     for(const [leg,pair] of paths.entries())for(const road of pair){
       const tap=s.route<0&&s.leg===leg?{action:'route',n:road.lane}:{action:'overview'};
       assert.deepEqual(roadTap(paths,s,...road.at(.5)),tap);
-      assert.deepEqual(roadTap(paths,s,road.lane?334:55,road.at(.5)[1]),tap);
+      assert.deepEqual(roadTap(paths,s,...road.label),tap);
     }
     if(p.s.leg===s.leg)continue;
     legs.push(s.leg);
@@ -234,7 +266,7 @@ test('the trail, guard and convoy stay on the same sheet through both junctions 
       const trail=marchTrail(paths,preview,reload.journal);
       assert.deepEqual(trail.slice(0,-1),before);
       assert.equal(trail.at(-1).lane,route);
-      for(const d of [0,33,58]){
+      for(const d of [0,15,33,58]){
         assert.deepEqual(columnPoint(trail.at(-1),0,d,trail.at(-2)),columnPoint(before.at(-1),to,d));
       }
       assert.ok(overview(reload,preview).includes((s.left+preview.f.extra)+' sections · '));
@@ -398,14 +430,26 @@ test('the same miniatures identify every arm, attacker and district in the field
   }
 });
 
-test('road signs follow the active fork down the page',async()=>{
-  const {HEIGHT,signPosition}=await import('../src/march-map.js');
-  for(let leg=0;leg<3;leg++){
-    const paths=roadsFor(generate(638),leg);
-    for(const way of paths[0]){
-      assert.ok(Math.abs(signPosition(leg)*HEIGHT/100-way.at(.5)[1])<1e-6);
+test('signs and route cards follow the physical side of a fork even when the valley is mirrored',()=>{
+  const sides=new Set();
+  for(const seed of [638,3,5,4146,11,79,289,9999]){
+    const game=restore(seed),p=draft(game.s);
+    const paths=roadsFor(game.s.map);
+    const html=board(game,p).split('class="alternatives">')[1];
+    const left=paths[0].find(w=>w.side===-1);
+    assert.equal(Number(html.match(/data-n="([01])"/)[1]),left.lane);
+    sides.add(left.lane);
+    for(const [leg,pair] of paths.entries()){
+      const state={route:-1,leg};
+      for(const way of pair){
+        assert.equal(Math.sign(way.label[0]-center),way.side);
+        assert.deepEqual(roadTap(paths,state,...way.label),{action:'route',n:way.lane});
+        assert.deepEqual(roadTap(paths,state,...way.site,4),{action:'route',n:way.lane});
+        assert.deepEqual(roadTap(paths,state,way.xAt(way.end-2),way.end-2),{action:'overview'});
+      }
     }
   }
+  assert.equal(sides.size,2);
 });
 
 test('every command has a matching enamel key on the board and in the order book',async()=>{

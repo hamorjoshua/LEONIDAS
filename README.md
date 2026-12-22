@@ -6,7 +6,9 @@ A fighting retreat for one player. Lead twelve regiments over three roads, cross
 
 In campaign 638, start on the ridge and retreat **down the map**. Red forces approach from the top. Blue regiments protect the wagon. Each rear-facing figure represents one point of guard strength. Tap the figure to identify its regiment. The plaque beside the wagon counts regiments in the column. The bridge at the bottom is your destination.
 
-The engraved hills and water are printed on the map. Look for watchtowers on ridges, windmills on the plain, watermills by fords, planked causeways, apple trees in the orchards and bell towers in the villages. These landmarks stay in place as the camera follows the army. A campaign seed reproduces the terrain and the bends of both roads.
+Each campaign follows one of six valley layouts, with the bends, orientation and scenery determined by the seed. The roads come together for a stretch before each new fork. The signs and route cards follow the left and right sides of the map, so the direct road can be on either side.
+
+Look for a tower on the crest of a ridge, a watermill at the ford or cart tracks leading into the village square. Fields, tracks, contours and streams are drawn on the sheet. Each tree, fence, building and bridge is a separate miniature that stays in place as you move around the map.
 
 At the first fork, compare the distance, reward and opening engagement on each road. The direct route delivers guns. A detour can bring back a scattered regiment. Tap a sign or route card to see the column up close. To switch, pinch back out and tap the other road, or choose it in the itinerary. Your first order commits you to that road.
 

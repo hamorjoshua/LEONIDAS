@@ -1,176 +1,280 @@
 // The two trays are arranged in rows of four. Locations below are centres
 // of bases, measured on the paper, so a single tree stays put across views.
-import {WIDTH,HEIGHT,center,riverY,onSheet,magnification} from './march-map.js';
+import {WIDTH,HEIGHT,center,riverY,onSheet,magnification,approachAt,FORK} from './march-map.js';
 
-const fir=0,linden=1,apple=2,willow=3,house=4,church=5,mill=6,barn=7;
+const fir=0,linden=1,apple=2,willow=3,house=4,church=5,barn=7;
 const sheaf=8,rail=9,gate=10,cypress=11,span=12;
 const oak=16,poplar=17,spruce=18,maple=19,manor=20,clock=21,inn=22,tower=23;
 const watermill=24,chapel=25,thatch=26,windmill=27,wall=28,fence=29,rick=30,cart=31;
 export const aspect=[.55,.76,.73,.76,1,.82,.71,1,.77,1,1,.4,.57,1,1,1,
   .98,.41,.58,.86,1.06,.57,1.04,.83,1.08,.83,1.16,.77,1.63,1.56,.84,1.40];
 
-export function scenery(paths,seed) {
-  const pieces=[];
-  const put=(tile,x,y,size)=>{
-    const w=Math.min(1,aspect[tile])*size,h=Math.min(1,1/aspect[tile])*size;
-    pieces.push({tile,x,y,size,w,h});
+// A stream is surveyed once. The printer, the millwright and the model
+// bridge all use these same bank coordinates, including in a mirrored valley.
+export function stream(way){
+  const main=!way,marsh=way?.type==='causeway';
+  const [cx,cy]=main?[center,riverY]:way.site;
+  const side=main?1:way.side;
+  const start=main?0:side<0?0:cx-25,end=main?WIDTH:side<0?cx+25:WIDTH;
+  const bank=(x,r)=>{
+    const u=(x-cx)*side;
+    const reach=Math.max(0,Math.min(1,-u/25));
+    const turn=main?0:reach*reach*(3-2*reach);
+    const depth=main?12.2:marsh?8.2:4;
+    const bend=main?2.3*Math.sin(.053*u)+1.8*Math.sin(.107*u):
+      (4.2*Math.sin(.084*u)+2*Math.sin(.151*u)+Math.sin(.039*u)*5)*(1-turn)+turn*(marsh?-2:-5)+turn*(1.75*Math.sin(u*.32)+1.25*Math.sin(u*.19));
+    const taper=main?1:Math.sqrt(Math.max(0,1-Math.max(0,(reach-.47)/.53)**2));
+    const ripple=.59*Math.sin(.26*u+.8*r)+.26*Math.cos(.53*u+1.5*r)+.16*Math.sin(.81*u-2*r);
+    const pool=turn*((marsh?2.8:4.4)+1.5*Math.sin(.45*u));
+    return cy+bend+taper*(r*(depth+pool+1.1*Math.sin(u*.12))+ripple);
   };
-  // Leave a corridor for escorts. Check the whole silhouette on an outside
-  // bend so that the roof of a building cannot hide the road above its base.
-  const shoulder=(way,tile,t,offset,size)=>{
-    const y=way.at(t)[1],dir=Math.sign(offset);
-    const roadAbove=way.at(t-size*.7/(way.end-way.start))[0];
-    const x=way.at(t)[0]+offset;
-    const limit=roadAbove+dir*(6+Math.min(1,aspect[tile])*size/2);
-    put(tile,dir>0?Math.max(x,limit):Math.min(x,limit),y,size);
-  };
+  return {start,end,main,marsh,cx,cy,side,bank};
+}
 
-  // The northern edge of the sheet, visible in the very first close view.
-  put(spruce,154,38,19);put(oak,166,42,16);put(fir,148,47,14);
-  put(spruce,173,34,13);put(linden,157,52,10);
-  put(thatch,164,69,18);put(rail,168,74,13);put(cypress,152,73,16);
-  put(fir,157,92,16);put(spruce,146,87,22);
-  put(poplar,228,41,19);put(linden,220,46,12);put(oak,236,51,16);
-  put(rick,224,63,12);put(sheaf,234,64,9);put(gate,225,70,14);
-  put(linden,231,88,14);put(poplar,240,84,17);
-  put(oak,221,85,14);
+export function survey(paths,seed){
+  const pieces=[],plots=[],tracks=[],hills=[],groves=[];
+  const water=[stream(),...paths.flat().filter(w=>['ford','causeway'].includes(w.type)).map(stream)];
+  let state=seed;
+  const random=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
+  const sizeOf=(tile,x,y,size)=>({tile,x,y,size,w:Math.min(1,aspect[tile])*size,h:Math.min(1,1/aspect[tile])*size});
+  const lanes=paths.flat();
+  function dry(x,y,margin=0){
+    return !water.some(r=>x>=r.start&&x<=r.end&&y>=r.bank(x,-1)-margin&&y<=r.bank(x,1)+margin);
+  }
+  function fits({x,y,w,h,tile}){
+    if(x-w/2<15||x+w/2>WIDTH-15||y>HEIGHT-7||y-h<6)return false;
+    if(x<101&&y<91)return false;
+    if(!dry(x,y,.35)||!dry(x-w*.32,y,.15)||!dry(x+w*.32,y,.15))return false;
+    if(tile!==apple&&pieces.some(p=>Math.abs(p.y-y)<(p.h+h)*.18&&Math.abs(p.x-x)<(p.w+w)*.42))return false;
+    for(const way of lanes){
+      if(y<way.start||y-h>way.end)continue;
+      for(const v of [y,y-h*.22,y-h*.46,y-h*.74]){
+        if(v>=way.start&&v<=way.end&&Math.abs(x-way.xAt(v))<4+w*.50)return false;
+      }
+    }
+    return true;
+  }
+  function put(tile,x,y,size){
+    const piece=sizeOf(tile,x,y,size);
+    if(!fits(piece))return null;
+    pieces.push(piece);
+    return [x,y];
+  }
+  // Tracks are fine, uncoloured double ruts. Each one runs from a real
+  // junction on the post road to a courtyard, a gate or a look-out.
+  function track(from,to,bend=0){
+    if(!to)return;
+    const [x,y]=from,[u,v]=to;
+    tracks.push([from,[x*.63+u*.37,y*.63+v*.37+bend],[x*.27+u*.73,y*.27+v*.73+bend*.6],to]);
+  }
+  // Carry local lanes through the settlement and out to the next farm.
+  // They are printed only as cart ruts, distinct from either march road.
+  function outlane(from,side,rise){
+    if(!from)return;
+    const [x,y]=from;
+    const turn=[x+side*26,y+rise*.36],edge=[side>0?WIDTH-12:12,y+rise];
+    track(from,turn,side*2);
+    track(turn,edge,rise*.58);
+  }
+  function yard(kind,x,y,w,h,slant=0){
+    const corners=[[-w,-h*.65],[w*.72,-h],[w,h*.74],[-w*.87,h]];
+    plots.push({kind,points:corners.map(([u,v])=>[x+u,y+v+u*slant])});
+  }
+  function wood(x,y,rx,ry,conifer,count){
+    const trees=conifer?[fir,spruce,fir]:[linden,oak,poplar,maple];
+    const old=pieces.length;
+    for(let j=0;j<count*3&&pieces.length<old+count;j++){
+      const r=Math.sqrt(random()),a=random()*Math.PI*2;
+      put(trees[Math.floor(random()*trees.length)],x+rx*r*Math.cos(a),y+ry*r*Math.sin(a),10+random()*7);
+    }
+    if(pieces.length-old>1)groves.push({x,y,rx:rx+4,ry:ry+3});
+  }
+  function homestead(from,x,y,building,side){
+    const houseAt=put(building,x,y,17);
+    if(!houseAt)return;
+    yard('yard',x+side*4,y+2,16,10,.12*side);
+    track(from,houseAt,3.5*side);
+    put(building===barn?rick:thatch,x+side*14,y+2,12);
+    put(rail,x-side*3,y+9,13);
+    put(poplar,x-side*10,y-5,15);
+  }
 
-  for(const [i,pair] of paths.entries()){
-    const [left,right]=pair;
-    const mid=left.at(.5)[1],cx=(left.at(.5)[0]+right.at(.5)[0])/2;
-    for(const way of pair){
-      const {lane,type}=way;
-      const sign=lane?1:-1;
-      const edge=(tile,t,d,size)=>shoulder(way,tile,t,d*sign,size);
-      const x=way.at(.5)[0];
-      // Group a few specific landmarks around the part of the road they
-      // describe. Each has a distinct silhouette even on the distant sheet.
-      switch(type){
-        case 'village':
-          edge(i===1?manor:clock,.39,-27,i===1?19:23);
-          edge(i===1?clock:inn,.50,-32,i===1?20:16);
-          edge(house,.52,-19,12);
-          edge(wall,.565,-25,16);
-          edge(i===2?mill:church,.55,29,22);
-          edge(poplar,.53,43,17);
-          edge(thatch,.66,26,14);
-          edge(cypress,.63,37,18);
-          if(i!==2)edge(rail,.723,29,15);
-          break;
-        case 'ridge':
-          edge(tower,.46,24,16);
-          edge(wall,.54,23,15);
-          edge(spruce,.59,41,18);
-          edge(fir,.645,31,14);
-          edge(spruce,.70,25,15);
-          edge(fir,.61,-24,13);
-          edge(spruce,.76,41,19);
-          break;
-        case 'orchard': {
-          // Individually mounted fruit trees in staggered planting rows.
-          const origin=Math.max(cx+3,x-39);
-          for(let row=0;row<3;row++){
-            const y=mid-11+row*10;
-            const limit=Math.min(...[y+3,y-2].map(h=>way.at((h-way.start)/(way.end-way.start))[0]))-9;
-            const x0=Math.min(origin-row*1.8,limit-18);
-            for(let col=0;col<3;col++)put(apple,x0+9*col,y+col*1.3,10.7);
-          }
-          const gateX=Math.min(origin+8,way.at(.66)[0]-22);
-          put(fence,gateX-7,mid+18,14);put(fence,gateX+7,mid+17,13);
-          edge(barn,.44,30,17);edge(rick,.51,23,10);
-          edge(cart,.60,32,13);edge(linden,.65,48,14);
-          break;
+  // The first farmstead straddles the road out of the northern woods.
+  wood(156,38,17,12,true,6);
+  wood(232,35,17,13,false,6);
+  const entry=y=>approachAt(y/FORK);
+  yard('yard',163,67,18,12,-.16);
+  track(entry(56),put(thatch,163,66,18),-1.8);
+  put(cypress,151,69,16);put(rail,167,74,14);
+  put(fir,152,84,16);put(linden,166,86,12);
+  yard('furrow',238,61,29,15,-.15);
+  track(entry(73),put(cart,224,69,14),2);
+  put(rick,222,58,12);put(sheaf,234,58,9);put(gate,239,71,15);
+  put(oak,223,83,15);put(poplar,235,81,17);
+  homestead(entry(19),113,30,chapel,1);
+  homestead(entry(53),293,57,manor,1);
+  wood(340,46,29,18,true,9);
+
+  function district(way,i){
+    const {type,side,site:[cx,cy],xAt}=way;
+    const verge=(dy)=>[xAt(cy+dy),cy+dy];
+    // Walk out from a bend just far enough to clear the entire silhouette.
+    function place(tile,d,dy,size,room=16){
+      const dir=Math.sign(d)*side,y=cy+dy;
+      for(let n=0;n<=room;n+=2){
+        const x=xAt(y)+dir*(Math.abs(d)+n);
+        const at=put(tile,x,y,size);
+        if(at)return at;
+      }
+    }
+    switch(type){
+      case 'village': {
+        // A common with an inn on the coach road, a churchyard and a
+        // narrower lane to the houses on the other side of the green.
+        const square=place(i===1?manor:inn,20,2,17);
+        const steeple=place(i===0?clock:church,35,-5,21);
+        if(square){
+          const [x,y]=square;
+          yard('village',x+side*7,y+1,20,14,-side*.12);
+          track(verge(9),square,2);
+          if(steeple)track(square,steeple,-1);
+          outlane(steeple??square,side,-15);
+          put(wall,x+side*4,y+8,15);
+          put(poplar,x+side*27,y,17);
+          put(house,x+side*16,y+9,13);
         }
-        case 'plain':
-          edge(windmill,.48,24,20);edge(house,.54,40,13);
-          edge(fence,.55,26,16);
-          edge(rick,.43,-28,12);edge(sheaf,.47,-22,9);
-          edge(rick,.52,-26,11);edge(cart,.62,-25,14);
-          edge(sheaf,.65,30,9);edge(sheaf,.67,22,9);
-          break;
-        case 'ford':
-          edge(watermill,.45,24,17);
-          edge(poplar,.41,38,19);
-          edge(willow,.65,26,17);
-          edge(willow,.343,-26,15);
-          edge(linden,.655,-28,13);
-          edge(gate,.707,-24,14);
-          break;
-        case 'causeway':
-          put(span,x,mid+12,25);
-          edge(willow,.43,27,17);edge(oak,.42,42,14);
-          edge(willow,.68,-24,14);edge(willow,.75,-33,16);
-          edge(wall,.695,24,17);edge(wall,.345,-26,15);
-          break;
+        const cottage=place(thatch,-23,6,14,10);
+        if(cottage){
+          yard('yard',cottage[0],cottage[1],11,7,.13);
+          track(verge(8),cottage,1);
+        }
+        place(house,-24,-6,12,6);place(cypress,19,-11,17);
+        place(linden,24,17,12);place(rail,36,16,14);
+        break;
       }
-      // A separate piece of scenery signals the approach to a junction.
-      if(i){
-        edge(type==='village'?cypress:oak,.17,38,16);
-        edge(type==='ridge'?fir:linden,.215,27,12);
+      case 'ridge': {
+        const watch=place(tower,24,1,17);
+        if(watch){
+          const [x,y]=watch;
+          hills.push({x,y,side,way});
+          track(verge(-12),watch,-1.7);
+          put(wall,x-side*2,y+8,15);
+          wood(x+side*16,y+11,12,14,true,5);
+          wood(x+side*21,y-15,13,12,true,4);
+        }
+        place(fir,-25,-8,15,5);place(spruce,-21,6,13,4);
+        break;
       }
-      if(i<2){
-        if(type!=='ridge')edge(poplar,.79,35,18);
-        edge(lane?linden:fir,.85,27,12);
+      case 'orchard': {
+        // One surveyed enclosure. The gate, the three planting rows and
+        // the angle of the plough lines all share these two basis vectors.
+        const u=[side*9.5,-1.35],v=[side*1.4,10];
+        const grid=(a,b)=>[cx+side*20+u[0]*a+v[0]*b,cy-11+u[1]*a+v[1]*b];
+        for(let j=0;j<3;j++)for(let k=0;k<3;k++){
+          const [x,y]=grid(k,j);
+          pieces.push(sizeOf(apple,x,y,10.6));
+        }
+        plots.push({kind:'orchard',points:[grid(-.65,-.63),grid(2.75,-.63),grid(2.75,2.82),grid(-.65,2.82)]});
+        const entry=grid(-.58,3.28);
+        track(verge(14),entry,1);
+        outlane(entry,side,17);
+        put(gate,...grid(.15,2.84),14);put(fence,...grid(1.87,2.84),16);
+        const stable=place(barn,-24,2,16,7);
+        if(stable){
+          yard('yard',stable[0],stable[1],12,9,-.1);
+          track(verge(9),stable,2);
+        }
+        place(cart,-18,11,12,7);
+        place(linden,51,4,17);
+        break;
+      }
+      case 'plain': {
+        const sail=place(windmill,28,-6,21);
+        if(sail){
+          const [x,y]=sail;
+          yard('furrow',x+side*7,y+9,25,16,.18*side);
+          track(verge(7),sail,-2);
+          outlane(sail,side,-14);
+          put(house,x+side*14,y+5,13);
+          put(fence,x+side*7,y+12,17);
+          put(sheaf,x-side*5,y+16,10);
+        }
+        const wagon=place(cart,-21,9,13,6);
+        if(wagon){
+          yard('stubble',wagon[0],wagon[1]-7,15,13,-.14*side);
+          track(verge(8),wagon,1);
+          place(rick,-23,-5,12,5);place(sheaf,-16,0,9,5);
+        }
+        break;
+      }
+      case 'ford':
+      case 'causeway': {
+        const r=water.find(w=>w.cy===cy);
+        if(r.marsh)pieces.push(sizeOf(span,cx,cy+11,23));
+        const x=cx+side*27;
+        const y=Math.min(...[-5,0,5].map(u=>r.bank(x+u,-1)))-.6;
+        if(r.marsh){
+          put(willow,x,y,17);
+          place(wall,19,17,15);
+          place(wall,-20,-16,15,6);
+        }else{
+          const millAt=put(watermill,x,y,17);
+          if(millAt){
+            yard('yard',x+side*3,y-2,13,7,-side*.1);
+            track(verge(-11),millAt,-3);
+            put(poplar,x+side*12,y-3,16);
+          }
+        }
+        for(const [d,b,tile] of [[19,1,willow],[-16,-1,willow],[-15,1,linden],[44,1,willow]]){
+          const x=cx+side*d;
+          put(tile,x,r.bank(x,b)+3.1*b,14);
+        }
+        break;
       }
     }
-    if(right.type!=='orchard'){
-      const neck=(left.at(.32)[0]+right.at(.32)[0])*.5;
-      if(left.type==='ridge')put(oak,neck-5,mid-13,14);
-      if(right.type==='ridge'){
-        put(linden,cx+7,mid+4,12);put(rail,cx+2,mid+12,16);
-      }
-    }
+  }
+  for(const [i,pair] of paths.entries()){
+    for(const way of pair)district(way,i);
+    const way=pair[0],y=(way.merge+way.end)/2;
+    const x=way.xAt(y);
     if(i<2){
-      const exit=left.at(1)[0];
-      put(i?chapel:house,exit+36,left.end-1,15);
-      put(maple,exit-32,left.end+1,14);
+      // A single roadside settlement on the shared reach between decisions.
+      const sign=x>center?-1:1;
+      homestead([x,y],x+sign*41,y+(i?2:-4),i?chapel:house,sign);
+      wood(x-sign*34,y,14,10,true,4);
+      for(const dir of [-1,1]){
+        const siteX=dir<0?60+random()*27:300+random()*30;
+        const sy=y+random()*18-9;
+        if(dir===sign)wood(siteX,sy,23,19,i===1,10);
+        else homestead([x,y],siteX,sy,i?windmill:barn,dir);
+      }
+    }
+    // Small plantations at field edges, clear of the river and compass.
+    for(const w of pair){
+      const dx=w.side<0?44:342;
+      wood(dx,w.site[1]+30,21,11,w.type==='ridge',6);
+      wood(dx+w.side*9,w.site[1]-33,12,11,true,4);
     }
   }
 
-  // The same mill and poplars seen from the road stand on the near bank.
+  // River quays, mill yard and the hamlet on the far bank.
   const bank=(tile,x,y,size)=>put(tile,...onSheet(x,y),size/magnification);
-  bank(watermill,64,211,62);bank(poplar,26,201,66);bank(sheaf,106,210,31);
-  bank(willow,32,245,49);bank(willow,352,342,58);bank(willow,51,354,55);
-  bank(inn,310,393,38);bank(church,353,382,62);bank(cypress,374,405,46);
+  const near=bank(watermill,64,211,62);
+  track([center,433],near,-3);
+  yard('yard',163,432,14,6,-.13);
+  bank(poplar,26,201,66);bank(sheaf,106,210,31);
+  bank(willow,32,249,49);bank(willow,352,352,58);bank(willow,51,363,55);
+  const far=bank(inn,310,393,38);
+  track([center,477],far,2);
+  yard('village',228,481,14,12,.05);
+  bank(church,353,382,62);bank(cypress,374,405,46);
   bank(wall,323,422,48);bank(linden,95,377,40);bank(gate,57,411,52);
   bank(spruce,35,451,47);bank(poplar,361,461,50);
   bank(sheaf,341,482,32);bank(rick,311,492,39);
   bank(linden,79,489,44);bank(oak,33,485,40);
-  bank(oak,40,140,40);
   bank(spruce,340,179,56);bank(fir,313,190,43);bank(linden,365,198,42);
   bank(fence,335,220,53);
-
-  // Small outlying hamlets and woods frame the sheet. No symbols in the
-  // engraved compass, on the water or in the panels used for road names.
-  const free=(x,y,w,h)=>!pieces.some(p=>
-    Math.abs(p.x-x)<.47*(p.w+w)&&p.y-p.h*.81<y&&p.y>y-h*.81);
-  let state=seed;
-  const rand=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
-  for(const side of [-1,1]){
-    const across=x=>center+side*x;
-    for(const [j,[offset,y]] of [[96,53],[135,203],[99,311],[128,411],[89,488]].entries()){
-      const x=across(offset);
-      const landmark=(side>0?[manor,windmill,barn,tower,house]:[chapel,barn,chapel,manor,inn])[j];
-      if(free(x,y,22,20)){
-        put(landmark,x,y,20);
-        put(j%2?barn:thatch,x-16*side,y+5,14);
-        put(fence,x+2*side,y+7,17);
-      }
-    }
-    for(let group=0;group<19;group++){
-      const x0=across(72+88*rand()),y0=26+480*rand();
-      const pines=rand()<.45;
-      for(let j=0;j<6;j++){
-        const x=x0+rand()*36-18,y=y0+rand()*25-12;
-        const tile=(pines?[fir,spruce,spruce]:[linden,oak,poplar,maple])[Math.floor(rand()*(pines?3:4))];
-        const size=10+rand()*7;
-        if(x<22||x>WIDTH-22||y<25||y>HEIGHT-8||Math.abs(y-riverY)<23)continue;
-        if(Math.abs(x-center)<84)continue;
-        if(x<105&&y<97||x>268&&y>455)continue;
-        if(paths.some(([way])=>Math.abs(y-way.at(.5)[1])<30))continue;
-        if(free(x,y,size*aspect[tile],size))put(tile,x,y,size);
-      }
-    }
-  }
-  return pieces.sort((a,b)=>a.y-b.y);
+  homestead([center,492],107,482,manor,-1);
+  wood(49,491,25,13,false,7);wood(318,487,28,12,false,8);
+  return {pieces:pieces.sort((a,b)=>a.y-b.y),plots,tracks,hills,water,groves};
 }

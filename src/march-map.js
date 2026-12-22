@@ -7,7 +7,6 @@ const clamp=(n,lo,hi)=>Math.max(lo,Math.min(n,hi));
 export const center=194;
 // The whole close-up, including the far bank, fits on the printed sheet.
 export const riverY=452, magnification=4, crossingY=280, lastJunction=425;
-const levels=[FORK,199,312,lastJunction];
 export const initialView=s=>s.leg===3?'bridge':s.route<0?'map':'field';
 export const bridgeWindow={
   x:center-center/magnification, y:riverY-crossingY/magnification,
@@ -32,52 +31,113 @@ export function bridgeTap(x,y,atBridge=false) {
   return (atBridge?y>=bridgeWindow.y:y>lastJunction)&&y<=bridgeWindow.y+bridgeWindow.height&&
     x>=bridgeWindow.x&&x<=bridgeWindow.x+bridgeWindow.width;
 }
-export const signPosition=leg=>leg<3?(levels[leg]+levels[leg+1])*50/HEIGHT:0;
 export const approachAt=t=>[center+(1-t)*(7*Math.cos(6*t)+3*Math.sin(14*t)),FORK*t];
 
-// Lateral distances at six intervals of equal southward travel. A causeway
-// crosses its marsh in a straight run, a ridge road bends along a spur and
-// the village road skirts the edge of the square. The march is always down.
-const courses={
-  ridge:    [0,13,38,44,35,24,0],
-  plain:    [0,17,27,37,36,15,0],
-  ford:     [0,22,32,34,40,26,0],
-  causeway: [0,21,39,40,38,21,0],
-  orchard:  [0,19,44,48,38,17,0],
-  village:  [0,23,39,41,48,32,0]
-};
-function interpolate(positions,t){
-  const n=positions.length-1,u=t*n,i=Math.floor(u),r=u-i;
-  const a=positions[i],b=positions[i+1];
-  const m=i?(b-positions[i-1])*.5:b-a;
-  const p=i+2>n?b-a:(positions[i+2]-a)*.5;
-  return a+r*(m+r*((3-2*r)*(b-a)+(r-2)*m+(r-1)*p));
+// A sheet has a principal road with three local deviations. Each line in
+// the survey locates the main landmark, the detour landmark, the confluence
+// and the next decision. A stretch of ordinary road separates the forks.
+// Coordinates deliberately vary in both axes. Lane 0 is always the direct
+// road, regardless of which side of the valley it runs through.
+const surveys=[
+  [[156,131,239,119,142,166,164,194],
+   [193,240,121,255,211,293,248,313],
+   [190,360,265,357,185,405,194,425]],
+  [[222,131,142,148,208,179,170,209],
+   [148,242,232,256,164,290,203,319],
+   [224,362,132,351,207,408,194,425]],
+  [[163,124,256,145,205,173,236,198],
+   [222,254,137,246,159,295,143,326],
+   [159,360,241,367,186,400,194,425]],
+  [[184,136,262,122,213,177,245,214],
+   [196,252,263,253,175,293,141,316],
+   [166,353,247,357,207,395,194,425]],
+  [[203,121,123,130,169,161,146,205],
+   [183,259,258,238,210,293,223,312],
+   [209,357,127,361,174,407,194,425]],
+  [[169,135,244,147,151,187,181,212],
+   [211,246,136,253,229,293,242,324],
+   [218,368,135,355,181,399,194,425]]
+];
+
+// Cubic interpolation of easting along the march. A change of sign is a
+// bend, never an overshoot. Flat reaches keep the planks over the water.
+function course(knots){
+  const slope=knots.slice(1).map(([x,y],i)=>(x-knots[i][0])/(y-knots[i][1]));
+  const tangent=knots.map((_,i)=>{
+    if(!i)return slope[0];
+    if(i===slope.length)return slope[i-1];
+    const a=slope[i-1],b=slope[i];
+    return a*b<=0?0:2*a*b/(a+b);
+  });
+  return y=>{
+    let i=0;
+    while(i+2<knots.length&&y>knots[i+1][1])i++;
+    const [x,a]=knots[i],[u,b]=knots[i+1],t=(y-a)/(b-a);
+    return x+(u-x)*t*t*(3-2*t)+(b-a)*t*(1-t)*((1-t)*tangent[i]-t*tangent[i+1]);
+  };
 }
-export function roadsFor(map,leg=0) {
-  const sway=Math.sin(map.seed*.3187)<0?-1:1;
-  const forks=[center,center+sway*(12+map.seed%6),center-sway*(9+map.seed%7),center];
-  return map.roads.slice(leg).map((pair,index)=>pair.map(({type,extra},lane)=>{
-    const i=index+leg,start=levels[i],end=levels[i+1];
-    const phase=map.seed*2.013+i*3.123+lane*59;
-    const direction=lane?1:-1;
-    const reverse=Math.sin(phase)<0;
-    const course=courses[type];
-    const offsets=course.map((_,j)=>{
-      const t=j/(course.length-1);
-      if(!j)return forks[i];
-      if(t===1)return forks[i+1];
-      const base=course[reverse?course.length-1-j:j];
-      const bend=base*(1+.043*Math.cos(phase)+extra*.024)+
-        Math.sin(phase+2.4*j)*(type==='causeway'?.65:3.2);
-      return forks[i]*(1-t)+forks[i+1]*t+direction*bend;
+
+export function roadsFor(map,leg=0){
+  const {seed}=map;
+  const plan=surveys[seed%surveys.length];
+  const mirror=Math.sin(seed*1.367)<0?-1:1;
+  const east=x=>center+(x-center)*mirror;
+  let fork=[center,FORK];
+  return plan.map(([mx,my,dx,dy,jx,jy,fx,fy],i)=>{
+    const start=fork[1],from=fork;
+    const wobble=k=>Math.sin(seed*.729+i*7.41+k*19.8);
+    const join=[east(jx)+4*wobble(1),jy+2*wobble(2)];
+    fork=i===2?[center,lastJunction]:[east(fx)+5*wobble(3),fy+3*wobble(4)];
+    const end=fork[1],merge=join[1];
+    const trunk=course([join,[(join[0]+fork[0])/2+6*wobble(6),merge+(end-merge)*.54],fork]);
+    return map.roads[i].map(({type,extra},lane)=>{
+      const side=Math.sign((lane?dx-mx:mx-dx)*mirror);
+      const wet=type==='ford'||type==='causeway';
+      const [cx,cy]=[east(lane?dx:mx)+side*(lane?2*extra-3:0)+3*wobble(7+lane),
+        (lane?dy:my)+3*wobble(10+lane)];
+      const site=[cx,cy];
+      // The post road takes the valley floor. The longer lane reaches a
+      // settlement, rounds an orchard boundary or skirts the foot of a spur.
+      const legIn=cy-start,legOut=merge-cy;
+      const corner=type==='orchard'||type==='village';
+      const [a,b]=corner?[.74,.82]:type==='ridge'?[.49,.72]:[.51,.47];
+      const near=(pt,k)=>pt[0]+(cx-pt[0])*k;
+      const before=[near(from,a)+wobble(14+lane)*6,start+legIn*(corner ? .49 : .52)];
+      const after=[near(join,b)+wobble(16+lane)*6,cy+legOut*(corner ? .38 : .44)];
+      const branch=course(wet?
+        [from,[near(from,.60)+3*wobble(9),start+legIn*.38],[cx,cy-11],[cx,cy+11],join]:
+        [from,before,site,after,join]);
+      const forkX=fork[0];
+      const xAt=y=>y<=start?from[0]:y>=end?forkX:y>=merge?trunk(y):branch(y);
+      const path=Array.from({length:121},(_,k)=>{
+        const y=start+(end-start)*k/120;
+        return [xAt(y),y];
+      });
+      // Progress follows distance travelled around a bend. Scenery always
+      // uses xAt(y), so an uphill switchback doesn't shift a landmark.
+      const measure=[0];
+      for(let k=1;k<path.length;k++){
+        measure.push(measure[k-1]+Math.hypot(path[k][0]-path[k-1][0],path[k][1]-path[k-1][1]));
+      }
+      const length=measure.at(-1);
+      const at=t=>{
+        if(t<=0)return [from[0],start];
+        if(t>=1)return [forkX,end];
+        const d=t*length;
+        let lo=0,hi=measure.length-1;
+        while(hi>lo+1){
+          const mid=(lo+hi)>>1;
+          if(measure[mid]<d)lo=mid;else hi=mid;
+        }
+        const y=start+(end-start)*(lo+(d-measure[lo])/(measure[hi]-measure[lo]))/120;
+        return [xAt(y),y];
+      };
+      // Leave the church, mill and orchards visible beside their sign.
+      const offset=Math.abs(cx-center)>37 ? (legIn>legOut?-34:32) : (wet?-16:lane?8:-6);
+      const label=[side<0?62:328,clamp(cy+offset,start+16,end-17)];
+      return {type,lane,side,start,end,merge,site,label,at,xAt,length,path};
     });
-    const at=t=>{
-      if(t<=0)return [forks[i],start];
-      if(t>=1)return [forks[i+1],end];
-      return [interpolate(offsets,t),start+(end-start)*t];
-    };
-    return {type,lane,start,end,at,path:Array.from({length:81},(_,k)=>at(k/80))};
-  }));
+  }).slice(leg);
 }
 
 // Rescaled positions for animation only. No campaign state is mutated here.
@@ -93,10 +153,14 @@ export function movement(p,journal=[]) {
   return {from,to,remaining,total};
 }
 export function columnPoint(way,progress,behind=0,incoming) {
-  const y=way.start+progress*(way.end-way.start)-behind;
-  const path=y<way.start?incoming:way;
-  if(!path||y<path.start)return y>=0&&y<FORK?approachAt(y/FORK):[center,y];
-  return path.at((y-path.start)/(path.end-path.start));
+  // The figure rows are fixed distances up the sheet from the wagon.
+  // At a bend, sample the road directly under the base of each row.
+  const point=way.at(progress);
+  if(!behind)return point;
+  const y=point[1]-behind;
+  if(y>=way.start)return [way.xAt(y),y];
+  if(incoming)return [incoming.xAt(y),y];
+  return y>=0&&y<FORK?approachAt(y/FORK):[center,y];
 }
 
 // Space the pursuit and leave room for the movement arrow on the road ahead.
@@ -104,9 +168,10 @@ export function columnPoint(way,progress,behind=0,incoming) {
 export function fieldLayout(trail,progress){
   const way=trail.at(-1),previous=trail.at(-2);
   const [x,y]=columnPoint(way,progress);
+  const [fx]=columnPoint(way,progress,15,previous);
   const [gx]=columnPoint(way,progress,33,previous);
   const [ex]=columnPoint(way,progress,58,previous);
-  const [bend]=way.at(progress+34/(way.end-way.start));
+  const [bend]=way.at(progress+34/way.length);
   // Centre a junction on arrival, before either of its two roads is
   // chosen. Ease into the next bend and leave room for the march arrow.
   const weight=clamp(Math.min(progress,1-progress)*7,0,1);
@@ -118,6 +183,7 @@ export function fieldLayout(trail,progress){
   const area={x:left,y:y-73,width:bridgeWindow.width,height:bridgeWindow.height};
   return {area,point:[x,y],
     column:[(x-left)*magnification,292],
+    fileX:(fx-left)*magnification,
     guard:[clamp((gx-left)*magnification,84,304),160],
     enemy:[clamp((ex-left)*magnification,84,304),60]};
 }
@@ -133,14 +199,14 @@ export function marchTrail(paths,p,journal) {
 
 export function roadTap(paths,s,x,y,scale=1) {
   for (const [leg,pair] of paths.entries()) {
-    if(y<pair[0].start+3||y>pair[0].end-3)continue;
-    if (scale<=1.4&&Math.abs(y-(pair[0].start+pair[0].end)/2)<15&&
-        (Math.abs(x-67)<49||Math.abs(x-323)<49)) {
-      return leg===s.leg&&s.route<0?{action:'route',n:Number(x>center)}:{action:'overview'};
+    if(scale<=1.4){
+      const sign=pair.find(({label:[u,v]})=>Math.abs(y-v)<18/scale&&Math.abs(x-u)<48/scale);
+      if(sign)return leg===s.leg&&s.route<0?{action:'route',n:sign.lane}:{action:'overview'};
     }
+    if(y<pair[0].start+3||y>pair[0].end)continue;
     const distance=pair.map(t=>Math.min(...t.path.map(([a,b])=>Math.hypot(x-a,y-b))));
     if(Math.min(...distance)>Math.max(5,26/scale))return null;
-    if(leg!==s.leg||s.route>=0)return {action:'overview'};
+    if(leg!==s.leg||s.route>=0||y>=pair[0].merge)return {action:'overview'};
     return {action:'route',n:distance[0]<distance[1]?0:1};
   }
   return null;
