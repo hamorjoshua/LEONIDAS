@@ -6,7 +6,9 @@ Start with twelve regiments and bring as many as you can across the river. The u
 
 1. Compare the roads. Each has a distance and a limit on how many regiments each side can deploy.
 2. Respond to the enemy. Choose an order and check the cost before issuing it. Lost regiments are gone permanently. Committed survivors rest for one turn before joining the back of the column.
-3. Keep the formation or swap one neighboring pair. The preview shows which orders the new formation makes possible next turn.
+3. After you issue an order, the map gives way to the whole army. Drag a regiment one place, tap two neighbors, or use the arrow between them. Check next turn’s orders and losses before confirming a swap. Choose **Keep order** to leave the column as it is.
+
+Open **Army** during a turn to inspect the rear guard, reserves and resting regiments. **Back to orders** keeps your current selection. During reorganization, **Map** shows the route without clearing your proposed swap.
 
 The game saves each turn on this device. **Undo** takes back the latest order and its swap. **Campaign** lets you restart or try another map.
 

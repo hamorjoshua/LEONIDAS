@@ -1,0 +1,189 @@
+/* An open army book. All positions run top to bottom in fighting order. */
+main.army-view{display:flex;width:min(96%,1090px)}
+.army-view #theatre{display:none}
+#orders.reform{
+  --label:26px;
+  --row:clamp(39px,4.9dvh,52px);
+  --figure:clamp(32px,4.6dvh,48px);
+  --button:42px;
+  --page-gap:clamp(50px,6vw,78px);
+  display:grid;flex:1;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  grid-template-areas:"title receipt" "column fork" "column outlook" "column resting" "column actions";
+  grid-template-rows:auto auto 1fr auto auto;
+  gap:10px var(--page-gap);
+  padding:clamp(16px,2.4vh,30px) clamp(22px,3.1vw,44px);
+  background:linear-gradient(90deg,transparent 46%,#9262240d 48%,#58280930 49.8%,#7b421349 50%,#fff3d279 50.2%,#995f2124 50.5%,transparent 54%),var(--vellum)
+}
+.reform-title{grid-area:title;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.reform-title h2{font-size:clamp(26px,2.4vw,33px)}
+.reform-title span{display:block;margin-top:4px;color:var(--dim);font-size:14px;font-weight:550}
+.reform-title button{font-size:15px;gap:3px;color:var(--red);font-weight:700;white-space:nowrap;min-height:40px}
+.reform-title .ic,.next-enemy .ic,.receipt .ic:last-child{width:16px}
+.receipt{grid-area:receipt;justify-content:flex-start;gap:12px;text-align:left;color:var(--dim);font-size:14px;font-weight:550;border-bottom:1px solid var(--rule);padding-bottom:8px}
+.receipt strong{display:block;font-size:19px;color:var(--navy);margin-bottom:2px}
+.receipt .cast{height:36px;width:36px}
+.receipt .ic:last-child{margin-left:auto}
+.reform .fork{grid-area:fork;display:grid;grid-template-columns:1fr 1fr;padding:0;gap:5px 8px}
+.reform .fork small{position:static;transform:none;grid-column:span 2;border:0;background:none;color:var(--bronze);padding:0}
+.reform .fork strong{font-size:16px}
+.reform .fork button{font-size:12px;gap:5px;padding:6px 0}
+.reform .fork .direction{display:none}
+.files{grid-area:column;display:flex;flex-direction:column;margin-right:calc(var(--button)*.45);min-width:0}
+.files small{display:flex;align-items:center;padding:0 14px;height:var(--label);background:var(--bar);color:var(--gold)}
+.files small:not(:first-child){background:linear-gradient(#856444,#68492b);color:#fff2d2}
+.files p{padding:14px}
+.file-row{position:relative;flex:1 0 var(--row);max-height:76px;color:var(--navy)}
+.file-row.reserve{color:#583b21}
+.regiment{
+  display:flex;position:absolute;inset:0;width:100%;height:100%;justify-content:flex-start;align-items:center;
+  gap:clamp(12px,2.2vw,32px);padding:0 calc(var(--button)*.5) 0 10px;
+  background:linear-gradient(100deg,#edca8e,#fff0cf 34%,#fff5df 65%,#f3d4a1);
+  box-shadow:inset 0 -1px #95663280,inset 0 1px #ffffea90,inset 1px 0 #b78142,inset -1px 0 #b78142;
+  text-align:left;user-select:none;-webkit-user-select:none
+}
+button.regiment{cursor:grab;touch-action:none;-webkit-touch-callout:none}
+.reserve .regiment{background:linear-gradient(100deg,#dfbe8d,#f9e5c0 46%,#e8c99f)}
+.figures{display:flex;align-items:center;justify-content:center;flex-shrink:0;width:38%;pointer-events:none}
+.figures .mini{width:var(--figure);margin-inline:calc(var(--figure)*-.215)}
+.designation{font-size:15px;font-weight:700;white-space:nowrap;pointer-events:none}
+.designation b{font:bold clamp(18px,1.7vw,22px) var(--serif);margin-left:4px}
+.paired .regiment,.regiment[aria-pressed=true]{background:var(--bar);color:#fff2d6;box-shadow:inset 4px 0 #e9a342,inset 0 -1px #f5c27650}
+.paired .designation>span,.regiment[aria-pressed=true] .designation>span{color:var(--gold)}
+.regiment.neighbor{background:#e1eac5;box-shadow:inset 0 0 0 2px #618148}
+.regiment.destination{background:#bfdaab;box-shadow:inset 0 0 0 3px var(--green)}
+.regiment.lifted{z-index:4;cursor:grabbing;opacity:.82;box-shadow:0 5px 10px #321a0a70,inset 0 0 0 1px var(--gold)}
+.exchange{position:absolute;right:calc(var(--button)*-.5);bottom:0;transform:translateY(50%);width:var(--button);height:min(var(--button),var(--row));z-index:1}
+.file-row:has(+small) .exchange{bottom:calc(var(--label)*-.5)}
+.exchange span{display:grid;place-items:center;width:min(36px,var(--row) - 5px);aspect-ratio:1;border-radius:50%;color:var(--navy);background:linear-gradient(#fff6db,#edc281);border:1px solid #975817;box-shadow:0 2px 3px #50200065,inset 0 0 0 2px #fff0c1}
+.exchange .ic{width:21px;height:21px;stroke-width:2}
+.exchange.opening span,.exchange[aria-pressed=true] span{color:#fff1b8;background:linear-gradient(#2a6a54,#104432);box-shadow:0 1px 3px #452107aa,inset 0 0 0 2px #f6cb7a}
+.exchange[aria-pressed=true] span{background:var(--bar)}
+.outlook{grid-area:outlook;min-width:0}
+.outlook small{margin:4px 0}
+.next-enemy{width:100%;justify-content:space-between;color:var(--red);font:bold 20px var(--serif);gap:2px;min-height:34px;text-align:left}
+.projection{border-top:1px solid var(--rule);padding:11px 0;font-size:15px;font-weight:600;color:var(--dim);display:grid;grid-template-columns:1fr auto;align-items:center}
+.projection strong,.inspection h3{display:flex;align-items:center;gap:7px;color:var(--navy);font-size:20px}
+.projection .ic,.inspection .ic{width:23px;height:23px}
+.projection em{grid-column:span 2;font:800 12px/1.3 DM,sans-serif;margin-top:3px;color:var(--bronze);padding-left:30px}
+.projection.lost strong,.projection.lost em{color:var(--red)}
+.projection.lost span{text-decoration:line-through}
+.projection.new strong,.projection.new em{color:var(--green)}
+.projection.new,.projection.lost{border-left:3px solid var(--green);background:#40773f18;padding-inline:7px}
+.projection.lost{border-left-color:var(--red);background:#ba371710}
+.outlook small:not(:first-child),.unchanged{border-top:1px solid var(--rule);padding-top:11px}
+.unchanged,.inspection p{font-size:15px;color:var(--dim);margin:7px 0 12px}
+.suggestion{justify-content:space-between;gap:6px;background:linear-gradient(105deg,#ecedcc,#d6dfae);border:1px solid #798747;box-shadow:inset 0 0 0 1px #ffffdc,0 2px 3px #573a1330;color:var(--green);width:100%;text-align:left;padding:12px;border-radius:3px}
+.suggestion+.suggestion{margin-top:5px}
+.suggestion b{font:bold 17px/1.1 var(--serif)}
+.suggestion span{display:flex;align-items:center;gap:4px;font-size:13px;font-weight:650}
+.suggestion .benefits{flex-direction:column;align-items:stretch}
+.suggestion .benefit{justify-content:space-between;gap:12px}
+.benefit+.benefit{border-top:1px solid #79874770;padding-top:5px}
+.recovery{grid-area:resting;border-top:1px solid var(--rule);padding-top:10px}
+.recovery>div:first-child{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--dim)}
+.resting-units{display:flex;gap:4px;margin-top:6px}
+.resting-units>div{flex:1;display:flex;align-items:center;flex-direction:column;text-align:center;background:#b08c5630;padding:4px 1px;border:1px solid #a97f4d66}
+.resting-units .mini{width:40px}
+.resting-units b{font:bold 15px var(--serif)}
+.resting-units span:last-child{font-weight:650;font-size:12px}
+.reform-actions{grid-area:actions;display:flex;gap:10px;padding-top:10px;border-top:1px solid var(--rule)}
+.reform-actions .primary{flex:1}
+.reform-actions .secondary{width:34%;font-size:17px}
+
+@media(min-width:851px) and (max-width:1010px){
+  .regiment{gap:12px}
+  .designation b{font-size:17px}
+  .designation{font-size:13px}
+  .recovery>div:first-child{font-size:12px}
+  .suggestion{flex-wrap:wrap}
+  .suggestion b{font-size:16px}
+}
+@media(max-height:760px) and (min-width:851px){
+  #orders.reform{--row:38px;--figure:32px;gap:6px var(--page-gap);padding-block:12px}
+  .projection{padding-block:7px}
+  .reform-actions,.recovery{padding-top:6px}
+  .resting-units .mini{width:32px}
+}
+@media(max-width:850px){
+  main.army-view{width:min(100%,630px)}
+  #orders.reform{
+    --label:22px;
+    --row:clamp(37px,5dvh,48px);
+    --figure:clamp(32px,4.3dvh,38px);
+    --button:38px;
+    grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);
+    grid-template-areas:"title title" "receipt receipt" "fork fork" "column outlook" "resting resting" "actions actions";
+    grid-template-rows:auto auto auto 1fr auto auto;
+    padding:12px 14px;gap:8px 12px;
+    background:var(--vellum)
+  }
+  .reform-title{padding-bottom:6px;border-bottom:1px solid var(--rule)}
+  .reform-title span{font-size:13px;margin-top:2px}
+  .reform-title button{font-size:13px;min-height:36px}
+  .reform-title h2{font-size:25px}
+  .receipt{gap:7px;font-size:12px;border:0;padding:0}
+  .receipt strong{font-size:16px}
+  .receipt .cast{width:27px;height:27px}
+  .reform .fork small{font-size:10px}
+  .reform .fork button{padding:4px}
+  .file-row{max-height:66px}
+  .files small,.outlook small,.recovery small{font-size:10px}
+  .files small{padding-left:8px}
+  .regiment{gap:4px;padding-left:2px;padding-right:14px}
+  .figures{width:42%}
+  .figures .mini:nth-child(n+4){display:none}
+  .designation{font-size:11px}
+  .designation b{display:block;font-size:clamp(13px,3.8vw,17px);margin:0}
+  .exchange .ic{width:18px;height:18px}
+  .next-enemy{font-size:16px;min-height:28px}
+  .projection{display:block;font-size:13px;padding-block:9px}
+  .projection strong,.inspection h3{font-size:17px;gap:5px;margin-bottom:4px}
+  .projection .ic,.inspection .ic{height:19px;width:19px}
+  .projection span,.projection em{display:block;padding-left:24px}
+  .projection em{font-size:11px}
+  .projection.new,.projection.lost{padding-inline:4px 1px}
+  .unchanged,.inspection p{font-size:13px}
+  .outlook small:not(:first-child){padding-top:9px;margin-bottom:7px}
+  .suggestion{flex-direction:column;gap:4px;align-items:flex-start;padding:8px}
+  .suggestion b{font-size:16px}
+  .suggestion span{font-size:12px}
+  .suggestion .benefit{flex-direction:column;align-items:flex-start;gap:3px}
+  .reform:has(.fork) .files{--row:37px;--figure:31px}
+  .recovery{padding-top:6px}
+  .recovery>div:first-child{font-size:12px}
+  .resting-units>div{flex-direction:row;justify-content:center}
+  .resting-units .mini{width:34px;margin:0 -3px}
+  .resting-units span:last-child{font-size:11px;text-align:left}
+  .resting-units b{font-size:13px;display:block}
+  .recovery:has(.resting-units>div:nth-child(4)) .resting-units>div{flex-direction:column}
+  .recovery:has(.resting-units>div:nth-child(4)) span:last-child{text-align:center}
+  .reform-actions{padding-top:6px}
+  .reform-actions .secondary{font-size:16px}
+}
+@media(max-width:850px) and (max-height:770px){
+  #orders.reform{padding:9px 11px;gap:6px 10px;--row:36px;--figure:30px;--label:19px}
+  .reform-title h2{font-size:22px}
+  .reform-title{padding-bottom:3px}
+  .reform-title span{font-size:12px}
+  .receipt strong{font-size:15px}
+  .projection{padding-block:6px}
+  .projection span,.inspection p,.unchanged{font-size:12px}
+  .suggestion{padding:6px}
+  .recovery>div:first-child{font-size:11px}
+  .resting-units .mini{width:29px}
+  .resting-units{margin-top:4px}
+}
+@media(max-width:374px){
+  #orders.reform{--button:33px;--figure:27px;gap:5px 8px;padding-inline:9px}
+  .regiment{gap:3px;padding-right:10px}
+  .figures{width:38%}
+  .designation b{font-size:12px}
+  .projection span,.projection em{padding-left:0}
+  .next-enemy{font-size:14px}
+  .projection strong,.inspection h3,.suggestion b{font-size:15px}
+  .recovery>div:first-child{font-size:10px}
+  .resting-units b{font-size:12px}
+  .resting-units .mini{width:28px}
+  .receipt,.reform-title span{font-size:11px}
+  .receipt strong{font-size:14px}
+}
