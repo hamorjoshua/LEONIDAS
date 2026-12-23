@@ -5,7 +5,8 @@ import { miniature } from '../miniatures.js';
 import { roadsFor } from '../march-map.js';
 import { finished, home } from '../../sim/withdrawal/model.js';
 import { names, actions, ground, roads, postures, ordinal, name, miles, shortest, distance,
-  preview, fresh, reconstruct, issue, reorganize, undo } from './campaign.js';
+  preview, fresh, enableLines, reconstruct, issue, reorganize, undo } from './campaign.js';
+import { firstLine, guardSlots, canMove, lineNames, width, position } from './lines.js';
 import { formationPlan } from './formation.js';
 import { bindMovement } from './movement.js';
 import { drawField, overview } from './field.js';
@@ -31,21 +32,22 @@ function resume() {
   try {
     const saved = JSON.parse(localStorage.getItem(key));
     if (Number.isInteger(saved?.seed) && saved.seed >= 1 && saved.seed <= 999999) {
-      reconstruct(saved);
-      return saved;
+      const current=enableLines(saved);
+      reconstruct(current);
+      return current;
     }
   } catch { storage = false; }
-  return fresh();
+  return enableLines(fresh());
 }
 let record = resume(), state = reconstruct(record), game;
-let lane, order, count, exchange = -1, inspecting = false;
+let lane, order, count, move = null, inspecting = false;
 function update(next, choice) {
   state = reconstruct(next);
   record = next;
   lane = choice?.route;
   order = choice?.op;
   count = choice?.commit;
-  exchange = -1;
+  move = null;
   inspecting = false;
   try { localStorage.setItem(key,JSON.stringify(record)); storage = true; }
   catch { storage = false; }
@@ -93,17 +95,19 @@ function hint({a,f,next}) {
   if (!a.commit) return 'Everyone is resting. The convoy moves alone.';
   switch (a.op) {
     case 'defend': return 'Drive the entire enemy line back into reserve.';
-    case 'delay': return next.column.slice(0,2).some(id=>next.map.arms[id]==='grenadiers') ?
-      'Block one arrival. Lead with grenadiers to counter.' :
-      'Block one arrival. No grenadiers in reach to counter.';
+    case 'delay': return 'Block one arrival. Lead with grenadiers to counter.';
     case 'obstruct': return 'Block one enemy arrival on each of the next two turns.';
     case 'counter': return `Hit ${a.hits.length===1?'one regiment':a.hits.length+' regiments'} first. Attack ${f.pressure===a.pressure?'stays at '+a.pressure:f.pressure+' → '+a.pressure}.`;
-    case 'withdraw': return a.loss ? 'Trade the exposed rear guard for distance.' : 'Gain ground without losing a regiment.';
+    case 'withdraw':
+      if (a.loss>f.capacity) return 'Gaps expose the reserves. Also lost · '+roll(game.line.slice(f.capacity,a.loss))+'.';
+      return a.loss ? 'Trade the exposed rear guard for distance.' : 'Gain ground without losing a regiment.';
   }
 }
 function guard({f,a,next}) {
   if (!f.capacity) return `<div class="empty">No guard available · ${next.lost.length-game.s.lost.length} at risk</div>`;
-  return `<div class="guard">${game.line.slice(0,4).map((id,i)=>{
+  return `<div class="guard">${guardSlots(game.s).map(id=>{
+    if (id===null) return `<button class="guard-gap" data-act="army">${ico('plus')} Gap</button>`;
+    const i=game.line.indexOf(id);
     const status = i<a.loss ? 'Lost' : home(next) ? 'Safe' : i>=f.capacity ? 'Reserve' : i<a.commit ? 'Rest' : 'Ready';
     return `<button data-act="army" aria-label="${name(game.map,id)}, ${status}. View army">
       <span class="number">${ordinal(id)}</span>${tile(id)}
@@ -156,35 +160,37 @@ function result(p) {
   const loss = p.casualties.length ? `Lost ${roll(p.casualties)}.` : 'No losses.';
   return `<h2>${actions[p.a.op]} · ${miles(p.gain)} gained</h2><p>${loss}</p>`;
 }
-const arrows = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20V4m-4 4 4-4 4 4m6-4v16m-4-4 4 4 4-4"/></svg>`;
-function pairNames(s,i) {
-  return `${ordinal(s.column[i])} &amp; ${ordinal(s.column[i+1])}`;
-}
-
-function roster({s,line,plan,p}) {
-  const width=(p ?? plan.selected).f.capacity;
-  const movable=!p && exchange<0 && line.length>1;
-  const heading=(label,n)=>`<small>${label} · ${n}</small>`;
-  const rows=line.map((id,i)=>{
-    const active=exchange>=0 && (i===exchange || i===exchange+1);
-    const isReserve=i>=width;
-    const pair=!p && i<line.length-1 && (exchange<0 || i===exchange);
-    const useful=plan?.openings.some(x=>x.index===i);
-    const label=pair?`${name(s.map,s.column[i])} and ${name(s.map,s.column[i+1])}`:'';
-    const ranks=tile(id).repeat(s.map.arms[id]==='horse'?3:5);
-    const face=`<span class="figures">${ranks}</span>
-      <span class="designation"><span>${ordinal(id)}</span> <b>${names[s.map.arms[id]]}</b></span>`;
-    return `${i===width && width?heading('Reserve',line.length-width):''}
-      <div class="file-row${isReserve?' reserve':''}${active?' paired':''}">
-        ${movable?`<button class="regiment" aria-pressed="false" aria-label="${name(s.map,id)}, position ${i+1}">${face}</button>`:
-          `<div class="regiment">${face}</div>`}
-        ${pair?`<button class="exchange${useful?' opening':''}" data-act="swap" data-id="${i}"
-          ${pressed(i===exchange)} aria-label="${i===exchange?'Cancel swap of':'Preview swap of'} ${label}">
-          <span>${arrows}</span></button>`:''}
-      </div>`;
+function roster({s,plan,p,line}) {
+  const slots=plan?.selected.slots ?? s.slots;
+  const front=firstLine({slots});
+  const engaged=(p ?? plan.selected).f.capacity;
+  const isPreview=!!move;
+  const rows=lineNames.map((label,row)=>{
+    const group=slots.slice(row*width,(row+1)*width);
+    const present=group.filter(id=>id!==null).length;
+    const cap=row===front ? engaged : 0;
+    const status=cap?`Rear guard · ${cap} in contact` : present?`Reserve · ${present}`:'Open line';
+    const positions=group.map((id,col)=>{
+      const i=row*width+col;
+      const from=move?.from===i,to=move?.to===i;
+      const location=`Line ${label}, position ${col+1}`;
+      if (id===null) {
+        return `<button disabled class="position gap${from?' vacated':''}" aria-label="${location}, vacant">
+          <span>${from?ico('undo-2'):ico('plus')}</span><b>${from?'Vacated':'Gap'}</b></button>`;
+      }
+      const movable=slots.some((_,j)=>canMove(slots,i,j));
+      const fighting=line.indexOf(id)<engaged;
+      return `<button class="position occupied${to?' arrived':''}${fighting?' fighting':''}"
+        data-unit="${name(s.map,id)}" aria-label="${location}, ${name(s.map,id)}${fighting?', rear guard':''}"
+        ${p || isPreview?'disabled':movable?'aria-pressed="false"':'data-blocked'}>
+        <span class="ordinal">${ordinal(id)}</span>
+        <span class="figures">${tile(id).repeat(s.map.arms[id]==='horse'?2:3)}</span>
+        <b>${names[s.map.arms[id]]}</b></button>`;
+    }).join('');
+    return `<section class="rank${cap?' front':''}" aria-label="Line ${label}">
+      <small>Line ${label}<span>${status}</span></small><div>${positions}</div></section>`;
   }).join('');
-  return `<div class="files" role="group" aria-label="Ready column, first to fight at the top">
-    ${heading('Rear guard',width)}${rows || '<p>No ready regiments</p>'}</div>`;
+  return `<div class="files" aria-label="Army lines">${rows}</div>`;
 }
 
 function recovery({s,p}) {
@@ -210,40 +216,15 @@ function nextOrder({op,before,after,change}) {
     <span>${cost(quote.loss,quote.gain)}</span>${detail}</div>`;
 }
 
-function suggestions(s,openings) {
-  const pairs=new Map();
-  for (const {index,op,order,old} of openings) {
-    const benefit=!old?'Unlock '+actions[op]:old.loss>order.loss?
-      `${actions[op]} · save ${old.loss-order.loss}`:`${actions[op]} · +${order.gain-old.gain} mi`;
-    if (!pairs.has(index)) pairs.set(index,[]);
-    pairs.get(index).push(`<span class="benefit"><b>${benefit}</b>${cost(order.loss,order.gain)}</span>`);
-  }
-  return '<small>Try a swap</small>'+Array.from(pairs,([index,benefits])=>
-    `<button class="suggestion" data-act="try" data-id="${index}">
-      <span>${arrows} ${pairNames(s,index)}</span>
-      <span class="benefits">${benefits.join('')}</span></button>`
-  ).join('');
-}
-
-function outlook({s,plan}) {
-  const {base,selected,differences,openings}=plan;
+function outlook({plan}) {
+  const {base,selected,differences}=plan;
   const { f }=selected;
   const pressure=base.f.pressure===f.pressure ? f.pressure : `${base.f.pressure} → ${f.pressure}`;
-  let moves='';
-  if (openings.length) {
-    moves=suggestions(s,openings);
-  } else if (exchange>=0 && differences.every(d=>d.change==='same')) {
-    const unit=name(s.map,selected.line[exchange]);
-    const effect=exchange===0 ? 'takes the lead' : exchange===f.capacity-1 ?
-      'joins the rear guard' : exchange>=f.capacity ?
-      'moves one place closer to the guard' : 'moves one place closer to the front';
-    moves=`<p class="unchanged">Same orders and costs. ${unit} ${effect}.</p>`;
-  }
+  const unchanged=move && differences.every(d=>d.change==='same') && base.f.pressure===f.pressure;
   return `<div class="outlook">
-    <small>Next turn</small>
-    <button class="next-enemy" data-act="enemy">${ground[f.road.type]} · ${pressure} attack ${ico('chevron-right')}</button>
-    ${differences.map(nextOrder).join('')}
-    ${moves}</div>`;
+    <button class="next-enemy" data-act="enemy"><small>Next turn</small><span>${ground[f.road.type]} · ${pressure} attack ${ico('chevron-right')}</span></button>
+    <div class="projections">${differences.map(nextOrder).join('')}</div>
+    ${unchanged?'<p class="unchanged">Orders and costs stay the same.</p>':''}</div>`;
 }
 
 function inspection({s,p}) {
@@ -256,22 +237,22 @@ function inspection({s,p}) {
     ${labels('Would be lost',casualties)}
     ${home(next)?'<p>All survivors reach safety.</p>':labels('Would rest',next.recovering)}
     ${!finished(next)?`<p class="unchanged">${outcome(p)}</p>`:''}
-    ${!finished(next) && next.column.length>1?'<p>You can swap two neighbors after this order.</p>':''}
+    ${!finished(next)?'<p>Move one regiment after the order.</p>':''}
   </div>`;
 }
 
 function armyBoard(view) {
   const {s,line,log,p}=view;
-  const chosen=exchange>=0;
-  const instruction=p?'First to fight at the top':line.length<2?'No pair ready to swap':chosen?
-    `Previewing ${pairNames(s,exchange)}`:'Drag one place or tap two neighbors';
+  const chosen=!!move;
+  const instruction=p?'Fight from left to right in the first occupied line':!line.length?'No ready regiments':chosen?
+    `${name(s.map,s.slots[move.from])} to line ${position(move.to)}`:'Tap or drag to a gap up to one line away';
   const last=log.at(-1);
   const receipt=p?'':`<button class="receipt" data-act="log">
     ${ico(icon[last.a.op])}<span><strong>Turn ${s.turn} · ${actions[last.a.op]} · ${miles(last.gain)} gained</strong>
     ${last.casualties.length ? `Lost ${roll(last.casualties)}` : 'No losses'}</span>${ico('chevron-right')}</button>`;
   const controls=p?`<button class="primary" data-act="return">${ico('map')} Back to orders</button>`:
     `${chosen?`<button class="secondary" data-act="clear">${ico('undo-2')} Reset</button>`:''}
-    <button class="primary" data-act="confirm">${chosen?'Confirm swap':'Keep order'} ${ico('arrow-right')}</button>`;
+    <button class="primary" data-act="confirm">${chosen?'Confirm move':'Keep formation'} ${ico('arrow-right')}</button>`;
   return `<div class="reform-title"><div><h2>${p?'Army formation':'Reorganize'}</h2>
       <span role="status">${instruction}</span></div>
       <button data-act="losses">${s.lost.length} lost ${ico('chevron-right')}</button></div>
@@ -300,7 +281,7 @@ function render() {
   const {s,phase}=state;
   const route = lane ?? shortest(s);
   const p = phase==='order' ? preview(s,route,order,count) : null;
-  const plan=phase==='reform' ? formationPlan(s,route,exchange) : null;
+  const plan=phase==='reform' ? formationPlan(s,route,move) : null;
   const forecast=plan?.selected;
   game={...state,route,p,plan,forecast,line:forecast?.line ?? s.column};
   $('header').innerHTML=masthead(game);
@@ -310,9 +291,9 @@ function render() {
   $('orders').className=showArmy?'reform':phase;
   $('orders').setAttribute('aria-label',showArmy?'Army formation':'Orders');
   $('orders').innerHTML=showArmy?armyBoard(game):phase==='order'?orders(game):end(game);
-  if (plan && exchange<0 && game.line.length>1) {
-    bindMovement(document.querySelector('.files'),document.querySelector('.reform-title span'),index=>{
-      exchange=index;
+  if (plan && !move && game.line.length) {
+    bindMovement(document.querySelector('.files'),document.querySelector('.reform-title span'),s.slots,choice=>{
+      move=choice;
       render();
     });
   }
@@ -360,8 +341,8 @@ function historyPage({log}) {
     const i=p.exchange;
     return `<article><small>${turn(p.before)} · ${ground[p.f.road.type]} · ${postures[p.f.posture]} ${p.f.pressure}</small>
       ${result(p)}<p>${p.a.commit} committed. ${p.next.recovering.length} resting. ${miles(distance(p.next))} left.</p>
-      ${i>=0 && i!==null?`<p>Swapped ${name(p.next.map,p.next.column[i])} and ${name(p.next.map,p.next.column[i+1])}.</p>`:''}</article>`;
-  }).join('') || '<p>Your orders, losses and swaps will be recorded here after each exchange.</p>';
+      ${i && typeof i==='object'?`<p>Moved ${name(p.next.map,p.next.slots[i.from])} from ${position(i.from)} to ${position(i.to)}.</p>`:i>=0 && i!==null?`<p>Swapped ${name(p.next.map,p.next.column[i])} and ${name(p.next.map,p.next.column[i+1])}.</p>`:''}</article>`;
+  }).join('') || '<p>Your orders, losses and movements will be recorded here after each exchange.</p>';
 }
 function fullMap({s,route}) {
   return `<p><b>${miles(distance(s,route))} to safety.</b> The count follows your selected road, then the shortest way at each future fork. A longer detour adds miles.</p>
@@ -373,11 +354,11 @@ function guide() {
     <p>Reach the river with at least one regiment to escape. Every survivor counts, even if resting. There is no turn limit. The enemy has endless reserves.</p>
     <h3>Each turn</h3>
     <p>The enemy acts first. At a fork, tap either road to see its distance and the pursuit you’ll face. Giving an order locks in that road until the next fork.</p>
-    <p>Choose an order and how many regiments to commit from the front. Losses are exact. <b>Lost</b> is permanent. <b>Rest</b> means sitting out one exchange before returning to the back. <b>Ready</b> stays in the column. <b>Reserve</b> is beyond the fighting width of this road or engagement.</p>
-    <p>After each order you may swap one neighboring pair. Read the column from top to bottom. Drag a regiment one place, tap two neighbors, or use the arrows between them. Confirm the swap or reset to try another. Resting regiments return at the back after the next exchange. Next turn’s costs assume the largest legal commitment. At forks you can compare roads before committing. Without a ready guard, any attack destroys the column.</p>
+    <p>Your first occupied line fights left to right, limited by the road width. Choose an order and how many regiments to commit. Losses are exact. <b>Lost</b> is permanent. <b>Rest</b> means sitting out one exchange before returning to the back. <b>Ready</b> stays in the column. <b>Reserve</b> is beyond the fighting width of this road or engagement.</p>
+    <p>After each order you may move one ready regiment into a gap in its own line or the line immediately ahead or behind. Drag it or tap the regiment and its destination. Reset to try another move. Gaps stay open until filled. Empty lines rotate out after an order. Resting regiments return at the back after the next exchange. Next turn’s costs assume the largest legal commitment. At forks you can compare roads before committing. Without a ready guard, any attack destroys the column.</p>
     <h3>Orders</h3>
     <p><b>Defend</b> moves one mile and sends all attackers back. You lose at least one. A larger guard can reduce losses. Four require two neighboring infantry or grenadier regiments. Commit at least two. Attack cannot exceed your commitment by more than one.</p>
-    <p><b>Withdraw</b> moves two miles, three on plains. Lose one regiment per point of attack up to your exposed line. Leading cavalry shelter one on the plain unless harassed.</p>
+    <p><b>Withdraw</b> moves two miles, three on plains. Lose one ready regiment per point of attack up to the road width. Any gaps can expose troops in reserve. Leading cavalry shelter one on the plain unless harassed.</p>
     <p><b>Delay</b> requires cavalry first. Block one arrival and open a counterattack next turn. No consecutive delays. Commit at least one regiment per two attack.</p>
     <p><b>Counter</b> requires grenadiers first after a delay with an enemy in contact. Strike before losses. Villages hit the whole line hard, forests lightly. Passes and fords repel a unit. Elsewhere strike one for two damage.</p>
     <p><b>Obstruct</b> needs infantry or grenadiers first, pioneers second. Block one enemy arrival for each of two turns. Unavailable on plains or while already obstructed.</p>
@@ -433,29 +414,25 @@ document.addEventListener('click',e=>{
     case 'close': return ledger.close();
     case 'new': case 'retry': {
       const seed = act==='retry'?record.seed:(record.seed+Math.floor(Math.random()*999998))%999999+1;
-      if (state.phase==='end' || !state.s.turn) return update(fresh(seed));
+      if (state.phase==='end' || !state.s.turn) return update(enableLines(fresh(seed)));
       return openPage(act==='retry'?'Restart this march?':'Start a new march?',
         `<p>Your current campaign will be replaced.</p>
         <button class="primary" data-act="replace" data-id="${seed}">Start over</button>
         <button class="secondary" data-act="close">Cancel</button>`);
     }
-    case 'replace': return update(fresh(+id));
+    case 'replace': return update(enableLines(fresh(+id)));
     case 'lane': lane=+id; count=undefined; break;
     case 'order': order=id; count=undefined; break;
     case 'count': order=game.p.a.op; count=+id; break;
     case 'issue': return update(issue(record,game.p));
     case 'undo': return update(undo(record),record.entries.at(-1));
-    case 'clear': exchange=-1; break;
-    case 'try': case 'swap':
-      exchange=exchange===+id?-1:+id;
-      break;
-    case 'confirm': return update(reorganize(record,exchange),{route:game.route});
+    case 'clear': move=null; break;
+    case 'confirm': return update(reorganize(record,move ?? -1),{route:game.route});
     default: return;
   }
   render();
   if (e.detail===0) {
-    const target=act==='try'?'swap':act;
-    const selector=act==='clear'?'[data-act="confirm"]':`[data-act="${target}"][data-id="${id}"]`;
+    const selector=act==='clear'?'[data-act="confirm"]':`[data-act="${act}"][data-id="${id}"]`;
     document.querySelector(selector)?.focus();
   }
 });

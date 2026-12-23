@@ -5,12 +5,14 @@
 Start with twelve regiments and bring as many as you can across the river. The upper corners show your surviving regiments and the miles left on the selected road, assuming the shortest route at later forks.
 
 1. Compare the roads. Each has a distance and a limit on how many regiments each side can deploy.
-2. Respond to the enemy. Choose an order and check the cost before issuing it. Lost regiments are gone permanently. Committed survivors rest for one turn before joining the back of the column.
-3. After you issue an order, the map gives way to the whole army. Drag a regiment one place, tap two neighbors, or use the arrow between them. Check next turn’s orders and losses before confirming a swap. Choose **Keep order** to leave the column as it is.
+2. Respond to the enemy. Regiments fight from left to right in the first occupied line. Lost regiments are gone permanently. Committed survivors rest for one turn before returning to the back. Empty lines rotate out after combat, but gaps within a line remain. Withdrawing can expose reserves through those gaps.
+3. After each order, the map gives way to the whole army. Drag one ready regiment into a gap in its own line or either neighboring line. You can also tap the regiment and then a highlighted gap. Check next turn’s orders and losses before choosing **Confirm move**. Choose **Reset** to try a different move or **Keep formation** to pass.
 
-Open **Army** during a turn to inspect the rear guard, reserves and resting regiments. **Back to orders** keeps your current selection. During reorganization, **Map** shows the route without clearing your proposed swap.
+On the opening ridge, issue **Delay** with two regiments. Move the 6th Grenadiers into the first gap in Line I. They now lead infantry and cavalry, making **Counter** available next turn.
 
-The game saves each turn on this device. **Undo** takes back the latest order and its swap. **Campaign** lets you restart or try another map.
+Open **Army** during a turn to inspect the rear guard, reserves and resting regiments. **Back to orders** keeps your current selection. During reorganization, **Map** shows the route without clearing your proposed move.
+
+The game saves each turn on this device. **Undo** takes back the latest order and its move. **Campaign** lets you restart or try another map.
 
 ## Previous campaign
 

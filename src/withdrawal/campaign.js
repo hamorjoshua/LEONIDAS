@@ -1,5 +1,6 @@
 import { scenario, start, responses, resolve, finished, swap } from '../../sim/withdrawal/model.js';
 import { enemy } from '../../sim/withdrawal/play.js';
+import { deploy, guardSlots, moveUnit, rotate } from './lines.js';
 
 export const rules = { opportunity: true };
 export const starter = 80;
@@ -32,7 +33,15 @@ export function contact(s, route) {
   if (finished(s) || ![0,1].includes(route) || (s.route >= 0 && route !== s.route))
     throw Error('Road is unavailable');
   const f = enemy(s, route, rules);
-  return { f, options: responses(s, f, rules) };
+  if (!s.slots) return { f, options: responses(s, f, rules) };
+  // Only this line can form a defence. A withdrawal exposes the column
+  // behind its gaps as well, up to the original width of the road.
+  const formed = { ...f, capacity:Math.min(f.capacity,guardSlots(s).filter(id=>id!==null).length) };
+  const options = responses(s,formed,rules);
+  if (formed.capacity < f.capacity) {
+    options[options.findIndex(a=>a.op==='withdraw')]=responses(s,f,rules).find(a=>a.op==='withdraw');
+  }
+  return { f:formed,options };
 }
 
 export function preview(s, route, op, commit) {
@@ -40,7 +49,8 @@ export function preview(s, route, op, commit) {
   const kind = [op,'defend','withdraw'].find(k => options.some(a => a.op === k));
   const group = options.filter(a => a.op === kind);
   const a = group.find(x => x.commit === commit) ?? group.at(-1);
-  const next = resolve(s, f, a);
+  const after = resolve(s, f, a);
+  const next = s.slots ? rotate(s,after) : after;
   return { f, options, a, group, next, casualties: next.lost.slice(s.lost.length),
     gain: distance(s, route) - distance(next) };
 }
@@ -49,12 +59,22 @@ export function fresh(seed = starter) {
   return { seed, entries: [] };
 }
 
+// Preserve orders and swaps from the original queue up to the exact turn
+// where the player first opens a saved campaign with the new formation.
+export function enableLines(record) {
+  // An unfinished exchange still needs its gaps. Deploy immediately before
+  // that order so the result, journal and undo all share the same formation.
+  const pending=record.entries.at(-1)?.swap===null;
+  return { ...record, linesFrom:record.linesFrom ?? (record.entries.length - Number(pending)) };
+}
+
 // Save commands only. Check their legality again on reload, including the
-// optional swap. A null swap marks the single outstanding reorganization.
+// optional move. Keep the old 'swap' key for saves with numeric swaps.
 export function reconstruct(record) {
   const { seed, entries } = record;
   const map = scenario(seed);
   let s = start(map), pending = false;
+  if (record.linesFrom===0) s=deploy(s);
   const routes = [], log = [];
   if (!Array.isArray(entries) || entries.length > 24) throw Error('Invalid journal');
   for (const e of entries) {
@@ -66,7 +86,8 @@ export function reconstruct(record) {
     s = p.next;
     pending = e.swap === null;
     if (finished(s) && e.swap !== -1) throw Error('Retreat is over');
-    if (!pending) s = swap(s,e.swap);
+    if (!pending && e.swap!==-1) s=s.slots ? moveUnit(s,e.swap) : swap(s,e.swap);
+    if (s.turn===record.linesFrom) s=deploy(s);
   }
   return { s, map, routes, log, phase: finished(s) ? 'end' : pending ? 'reform' : 'order' };
 }
@@ -76,12 +97,14 @@ export function issue(record, p) {
   return { ...record, entries: record.entries.concat(e) };
 }
 
-export function reorganize(record, index) {
+export function reorganize(record, move) {
   const last = record.entries.at(-1);
   if (last?.swap !== null) throw Error('No swap due');
-  return { ...record, entries: record.entries.slice(0,-1).concat({ ...last, swap:index }) };
+  return { ...record, entries: record.entries.slice(0,-1).concat({ ...last, swap:move }) };
 }
 
 export function undo(record) {
-  return { ...record, entries:record.entries.slice(0,-1) };
+  const earlier={ ...record, entries:record.entries.slice(0,-1) };
+  if (earlier.linesFrom!==undefined) earlier.linesFrom=Math.min(earlier.linesFrom,earlier.entries.length);
+  return earlier;
 }

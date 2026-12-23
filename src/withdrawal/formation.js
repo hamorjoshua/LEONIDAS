@@ -1,9 +1,7 @@
-import { swap } from '../../sim/withdrawal/model.js';
 import { actions, contact, distance } from './campaign.js';
+import { moveUnit } from './lines.js';
 
-// Quote the same default commitment and actual travel as the order buttons.
-// Ask the pursuer again for each line, since changing the leader can change
-// the enemy's decision as well as the player's legal orders.
+// Use the same commitment, travel cap and enemy decision as the order screen.
 function forecast(s,route) {
   const { f,options }=contact(s,route);
   const remaining=distance(s,route);
@@ -13,12 +11,12 @@ function forecast(s,route) {
       orders[op]={ commit,loss,gain:Math.min(move,remaining) };
     }
   }
-  return { f,orders,line:s.column };
+  return { f,orders,line:s.column,slots:s.slots };
 }
 
-export function formationPlan(s,route,exchange=-1) {
+export function formationPlan(s,route,move=null) {
   const base=forecast(s,route);
-  const selected=exchange<0 ? base : forecast(swap(s,exchange),route);
+  const selected=move===null ? base : forecast(moveUnit(s,move),route);
   const differences=[];
   for (const op of Object.keys(actions)) {
     const before=base.orders[op], after=selected.orders[op];
@@ -28,20 +26,5 @@ export function formationPlan(s,route,exchange=-1) {
         ? 'changed':'same';
     differences.push({ op,before,after,change });
   }
-
-  // A suggestion always represents a single legal move from the saved line.
-  // The player can also swap any pair deeper in the column to prepare later.
-  const openings=[];
-  if (exchange<0) {
-    for (let i=0; i<Math.min(s.column.length-1,base.f.capacity); i++) {
-      const next=forecast(swap(s,i),route);
-      for (const [op,order] of Object.entries(next.orders)) {
-        const old=base.orders[op];
-        if (!old || order.loss<old.loss || order.gain>old.gain) {
-          openings.push({index:i,op,order,old});
-        }
-      }
-    }
-  }
-  return { base,selected,differences,openings };
+  return { base,selected,differences };
 }
