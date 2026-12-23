@@ -6,7 +6,7 @@ import { roadsFor } from '../march-map.js';
 import { finished, home } from '../../sim/withdrawal/model.js';
 import { names, actions, ground, roads, postures, ordinal, name, miles, shortest, distance,
   preview, fresh, enableLines, reconstruct, issue, reorganize, undo } from './campaign.js';
-import { firstLine, guardSlots, canMove, lineNames, width, position } from './lines.js';
+import { firstLine, guardSlots, lineNames, width, position } from './lines.js';
 import { formationPlan } from './formation.js';
 import { bindMovement } from './movement.js';
 import { drawField, overview } from './field.js';
@@ -178,11 +178,10 @@ function roster({s,plan,p,line}) {
         return `<button disabled class="position gap${from?' vacated':''}" aria-label="${location}, vacant">
           <span>${from?ico('undo-2'):ico('plus')}</span><b>${from?'Vacated':'Gap'}</b></button>`;
       }
-      const movable=slots.some((_,j)=>canMove(slots,i,j));
       const fighting=line.indexOf(id)<engaged;
-      return `<button class="position occupied${to?' arrived':''}${fighting?' fighting':''}"
+      return `<button class="position occupied${from || to?' arrived':''}${fighting?' fighting':''}"
         data-unit="${name(s.map,id)}" aria-label="${location}, ${name(s.map,id)}${fighting?', rear guard':''}"
-        ${p || isPreview?'disabled':movable?'aria-pressed="false"':'data-blocked'}>
+        ${p || isPreview?'disabled':'aria-pressed="false"'}>
         <span class="ordinal">${ordinal(id)}</span>
         <span class="figures">${tile(id).repeat(s.map.arms[id]==='horse'?2:3)}</span>
         <b>${names[s.map.arms[id]]}</b></button>`;
@@ -243,16 +242,21 @@ function inspection({s,p}) {
 
 function armyBoard(view) {
   const {s,line,log,p}=view;
-  const chosen=!!move;
-  const instruction=p?'Fight from left to right in the first occupied line':!line.length?'No ready regiments':chosen?
-    `${name(s.map,s.slots[move.from])} to line ${position(move.to)}`:'Tap or drag to a gap up to one line away';
+  const exchange=move && s.slots[move.to]!==null;
+  let instruction='Move or swap up to one line away';
+  if (p) instruction='Fight from left to right in the first occupied line';
+  else if (!line.length) instruction='No ready regiments';
+  else if (move) {
+    const unit=name(s.map,s.slots[move.from]);
+    instruction=exchange ? `${unit} ⇄ ${name(s.map,s.slots[move.to])}` : `${unit} to line ${position(move.to)}`;
+  }
   const last=log.at(-1);
   const receipt=p?'':`<button class="receipt" data-act="log">
     ${ico(icon[last.a.op])}<span><strong>Turn ${s.turn} · ${actions[last.a.op]} · ${miles(last.gain)} gained</strong>
     ${last.casualties.length ? `Lost ${roll(last.casualties)}` : 'No losses'}</span>${ico('chevron-right')}</button>`;
   const controls=p?`<button class="primary" data-act="return">${ico('map')} Back to orders</button>`:
-    `${chosen?`<button class="secondary" data-act="clear">${ico('undo-2')} Reset</button>`:''}
-    <button class="primary" data-act="confirm">${chosen?'Confirm move':'Keep formation'} ${ico('arrow-right')}</button>`;
+    `${move?`<button class="secondary" data-act="clear">${ico('undo-2')} Reset</button>`:''}
+    <button class="primary" data-act="confirm">${exchange?'Confirm swap':move?'Confirm move':'Keep formation'} ${ico('arrow-right')}</button>`;
   return `<div class="reform-title"><div><h2>${p?'Army formation':'Reorganize'}</h2>
       <span role="status">${instruction}</span></div>
       <button data-act="losses">${s.lost.length} lost ${ico('chevron-right')}</button></div>
@@ -336,13 +340,21 @@ function enemyLine({s,p}) {
     <h3>In reserve</h3><ul>${units(f.queue)}</ul>
     <p>Destroyed regiments are replaced at the back. You can slow the pursuit, but their reserves never run out.</p>`;
 }
+function movementEntry({next,exchange}) {
+  if (exchange===null || exchange===-1) return '';
+  const {map,slots,column}=next;
+  // Older journals store the first index of an adjacent pair.
+  if (typeof exchange==='number')
+    return `<p>Swapped ${name(map,column[exchange])} and ${name(map,column[exchange+1])}.</p>`;
+  const {from,to}=exchange;
+  const unit=name(map,slots[from]);
+  return slots[to]===null ? `<p>Moved ${unit} from ${position(from)} to ${position(to)}.</p>` :
+    `<p>Swapped ${unit} and ${name(map,slots[to])}.</p>`;
+}
 function historyPage({log}) {
-  return log.slice().reverse().map(p=>{
-    const i=p.exchange;
-    return `<article><small>${turn(p.before)} · ${ground[p.f.road.type]} · ${postures[p.f.posture]} ${p.f.pressure}</small>
-      ${result(p)}<p>${p.a.commit} committed. ${p.next.recovering.length} resting. ${miles(distance(p.next))} left.</p>
-      ${i && typeof i==='object'?`<p>Moved ${name(p.next.map,p.next.slots[i.from])} from ${position(i.from)} to ${position(i.to)}.</p>`:i>=0 && i!==null?`<p>Swapped ${name(p.next.map,p.next.column[i])} and ${name(p.next.map,p.next.column[i+1])}.</p>`:''}</article>`;
-  }).join('') || '<p>Your orders, losses and movements will be recorded here after each exchange.</p>';
+  return log.slice().reverse().map(p=>`<article><small>${turn(p.before)} · ${ground[p.f.road.type]} · ${postures[p.f.posture]} ${p.f.pressure}</small>
+    ${result(p)}<p>${p.a.commit} committed. ${p.next.recovering.length} resting. ${miles(distance(p.next))} left.</p>
+    ${movementEntry(p)}</article>`).join('') || '<p>Your orders, losses and movements will be recorded here after each exchange.</p>';
 }
 function fullMap({s,route}) {
   return `<p><b>${miles(distance(s,route))} to safety.</b> The count follows your selected road, then the shortest way at each future fork. A longer detour adds miles.</p>
@@ -355,7 +367,8 @@ function guide() {
     <h3>Each turn</h3>
     <p>The enemy acts first. At a fork, tap either road to see its distance and the pursuit you’ll face. Giving an order locks in that road until the next fork.</p>
     <p>Your first occupied line fights left to right, limited by the road width. Choose an order and how many regiments to commit. Losses are exact. <b>Lost</b> is permanent. <b>Rest</b> means sitting out one exchange before returning to the back. <b>Ready</b> stays in the column. <b>Reserve</b> is beyond the fighting width of this road or engagement.</p>
-    <p>After each order you may move one ready regiment into a gap in its own line or the line immediately ahead or behind. Drag it or tap the regiment and its destination. Reset to try another move. Gaps stay open until filled. Empty lines rotate out after an order. Resting regiments return at the back after the next exchange. Next turn’s costs assume the largest legal commitment. At forks you can compare roads before committing. Without a ready guard, any attack destroys the column.</p>
+    <p>After each order you can <b>fill a gap</b> or <b>swap two ready regiments</b>. Either uses your one move. Stay in the same line or go one line forward or back. Drag a regiment or tap it and then its destination. Choose Reset to try another move or Keep formation to pass.</p>
+    <p>Gaps stay open until filled. Empty lines rotate out after an order. Resting regiments return at the back after the next exchange. Next turn’s costs assume the largest legal commitment. At forks you can compare roads before committing. Without a ready guard, any attack destroys the column.</p>
     <h3>Orders</h3>
     <p><b>Defend</b> moves one mile and sends all attackers back. You lose at least one. A larger guard can reduce losses. Four require two neighboring infantry or grenadier regiments. Commit at least two. Attack cannot exceed your commitment by more than one.</p>
     <p><b>Withdraw</b> moves two miles, three on plains. Lose one ready regiment per point of attack up to the road width. Any gaps can expose troops in reserve. Leading cavalry shelter one on the plain unless harassed.</p>

@@ -28,17 +28,17 @@ export function guardSlots(s) {
 }
 
 export function canMove(slots,from,to) {
-  return Number.isInteger(from) && Number.isInteger(to) &&
-    slots[from]!=null && slots[to]===null && Math.abs(rank(from)-rank(to))<=1;
+  return Number.isInteger(from) && Number.isInteger(to) && from!==to &&
+    slots[from]!=null && to>=0 && to<slots.length && Math.abs(rank(from)-rank(to))<=1;
 }
 
 export function moveUnit(s,move) {
   if (move===null) return s;
   const {from,to}=move;
-  if (!canMove(s.slots,from,to)) throw RangeError('Move one regiment to a gap at most one line away');
+  if (!canMove(s.slots,from,to)) throw RangeError('Choose another position at most one line away');
   const slots=s.slots.slice();
-  slots[to]=slots[from];
-  slots[from]=null;
+  // A gap moves back to the source just like a second regiment would.
+  [slots[from],slots[to]]=[slots[to],slots[from]];
   return arrange(s,slots);
 }
 

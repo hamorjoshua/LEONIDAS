@@ -1,23 +1,31 @@
 import { canMove } from './lines.js';
 
-// One source and one empty destination. A tap and a drop use the same rule.
+// Tap or drag to a gap to move, or to another regiment to swap places.
 export function bindMovement(files,instruction,slots,previewMove) {
   const cells=[...files.querySelectorAll('.position')];
   const prompt=instruction.textContent;
   let picked=-1, drag=null;
   function select(from) {
     picked=from;
+    let hasGap=false, hasSwap=false;
     cells.forEach((cell,i)=>{
-      if (slots[i]!==null) {
-        if (!cell.hasAttribute('data-blocked')) cell.setAttribute('aria-pressed',String(i===from));
+      const allowed=canMove(slots,from,i);
+      const gap=slots[i]===null;
+      cell.disabled=gap ? !allowed : from>=0 && i!==from && !allowed;
+      cell.classList.toggle('reachable',allowed);
+      if (gap) cell.querySelector('b').textContent=allowed?'Move here':'Gap';
+      else cell.setAttribute('aria-pressed',String(i===from));
+      if (allowed) {
+        hasGap ||= gap;
+        hasSwap ||= !gap;
+        const unit=cells[from].dataset.unit;
+        cell.setAttribute('aria-description',gap?`Move the ${unit} here`:`Swap with the ${unit}`);
       } else {
-        const allowed=canMove(slots,from,i);
-        cell.disabled=!allowed;
-        cell.classList.toggle('reachable',allowed);
-        cell.querySelector('b').textContent=allowed?'Move here':'Gap';
+        cell.removeAttribute('aria-description');
       }
     });
-    instruction.textContent=from<0?prompt:`Move the ${cells[from].dataset.unit} to a lit gap`;
+    instruction.textContent=from<0 ? prompt : hasGap && hasSwap ? 'Tap a regiment to swap or a gap to move' :
+      hasSwap ? 'Tap another regiment to swap places' : 'Tap a highlighted gap to move';
   }
   function target(x,y) {
     const cell=document.elementFromPoint(x,y)?.closest('.position');
@@ -35,22 +43,13 @@ export function bindMovement(files,instruction,slots,previewMove) {
     piece.addEventListener('keydown',event=>{
       if (event.key==='Escape') select(-1);
     });
-    if (slots[i]===null) {
-      piece.addEventListener('click',()=>{
-        if (canMove(slots,picked,i)) previewMove({from:picked,to:i});
-      });
-      return;
-    }
-    if (piece.hasAttribute('data-blocked')) {
-      piece.addEventListener('click',()=>{
-        select(-1);
-        instruction.textContent=`No gap within one line of the ${piece.dataset.unit}`;
-      });
-      return;
-    }
-    piece.addEventListener('click',()=>select(picked===i?-1:i));
+    piece.addEventListener('click',()=>{
+      if (canMove(slots,picked,i)) previewMove({from:picked,to:i});
+      else if (slots[i]!==null) select(picked===i?-1:i);
+    });
+    if (slots[i]===null) return;
     piece.addEventListener('pointerdown',event=>{
-      if (!event.isPrimary || event.button!==0 || drag) return;
+      if (piece.disabled || !event.isPrimary || event.button!==0 || drag) return;
       piece.setPointerCapture(event.pointerId);
       drag={piece,x:event.clientX,y:event.clientY,id:event.pointerId,started:false};
     });

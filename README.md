@@ -6,9 +6,11 @@ Start with twelve regiments and bring as many as you can across the river. The u
 
 1. Compare the roads. Each has a distance and a limit on how many regiments each side can deploy.
 2. Respond to the enemy. Regiments fight from left to right in the first occupied line. Lost regiments are gone permanently. Committed survivors rest for one turn before returning to the back. Empty lines rotate out after combat, but gaps within a line remain. Withdrawing can expose reserves through those gaps.
-3. After each order, the map gives way to the whole army. Drag one ready regiment into a gap in its own line or either neighboring line. You can also tap the regiment and then a highlighted gap. Check next turn’s orders and losses before choosing **Confirm move**. Choose **Reset** to try a different move or **Keep formation** to pass.
+3. After each order, the map gives way to the whole army. You get one move in the same line or either neighboring line. Drag a ready regiment into a gap to fill it, or onto a second regiment to swap their positions. You can also tap the regiment and then its destination. Check next turn’s orders and losses before confirming. Choose **Reset** to try a different move or **Keep formation** to pass.
 
 On the opening ridge, issue **Delay** with two regiments. Move the 6th Grenadiers into the first gap in Line I. They now lead infantry and cavalry, making **Counter** available next turn.
+
+For a full line, try **Defend** with four on the opening ridge. Swap the 5th Pioneers with the 6th Grenadiers to unlock **Obstruct**, or with the 9th Cavalry in Line II to unlock **Delay**.
 
 Open **Army** during a turn to inspect the rear guard, reserves and resting regiments. **Back to orders** keeps your current selection. During reorganization, **Map** shows the route without clearing your proposed move.
 

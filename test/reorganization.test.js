@@ -21,11 +21,46 @@ test('a single regiment fills a gap, leaving every other position intact',()=>{
   assert.deepEqual(moved.slots,[5,null,2,3,4,null,6,7,8,9,10,11]);
   assert.deepEqual(moveUnit(s,{from:3,to:0}).slots,[3,null,2,null,4,5,6,7,8,9,10,11]);
   assert.deepEqual(moveUnit(moved,{from:0,to:5}),s);
-  for (const [from,to] of [[0,1],[3,2],[8,0],[5,-1],[2,12],[12,0],[4.5,0]]) {
+  for (const [from,to] of [[0,1],[0,3],[3,3],[8,0],[8,2],[5,-1],[2,12],[11,12],[12,0],[4.5,0],[3,2.5]]) {
     assert.equal(canMove(s.slots,from,to),false);
-    assert.throws(()=>moveUnit(s,{from,to}),/gap/);
+    assert.throws(()=>moveUnit(s,{from,to}),RangeError);
   }
   assert.deepEqual(s,before);
+});
+
+test('a full line can exchange two regiments within the line or with a reserve',()=>{
+  const order=preview(reconstruct(opening).s,1,'defend',4);
+  const s=order.next;
+  const before=structuredClone(s);
+  assert.deepEqual(s.slots.slice(0,8),[4,5,6,7,8,9,10,11]);
+  for (const [to,op,guard] of [[1,'obstruct',[5,4,6,7]],[4,'delay',[8,5,6,7]]]) {
+    const move={from:0,to};
+    const {selected,differences}=formationPlan(s,1,move);
+    assert.equal(differences.find(d=>d.op===op).change,'new');
+    assert.equal(selected.orders[op].loss,0);
+    const record=reorganize(issue(opening,order),move);
+    const restored=reload(record);
+    assert.equal(restored.phase,'order');
+    assert.deepEqual(restored.s.slots,selected.slots);
+    assert.deepEqual(guardSlots(restored.s),guard);
+    assert.equal(restored.s.slots[to],4);
+    assert.deepEqual(moveUnit(restored.s,move),before);
+    assert.deepEqual(restored.s,moveUnit(s,{from:to,to:0}));
+    assert.throws(()=>reorganize(record,{from:4,to:8}));
+    assert.deepEqual(undo(record),opening);
+  }
+  assert.deepEqual(s,before);
+});
+
+test('swapping into a thin guard preserves the gaps and costs more than filling one',()=>{
+  const exchange={from:5,to:2};
+  const swapped=reload(reorganize(pending,exchange)).s;
+  assert.deepEqual(swapped.slots,[null,null,5,3,4,2,6,7,8,9,10,11]);
+  assert.deepEqual(swapped.recovering,[1]);
+  assert.deepEqual(swapped.lost,[0]);
+  assert.deepEqual(formationPlan(delay.next,1,exchange).selected.orders.counter,{commit:2,loss:1,gain:1});
+  assert.deepEqual(preview(swapped,1,'counter').casualties,[5]);
+  assert.deepEqual(preview(moveUnit(delay.next,reinforce),1,'counter').casualties,[]);
 });
 
 test('a mixed guard unlocks Counter and its empty line rotates out after combat',()=>{
@@ -56,8 +91,8 @@ test('only one move can be recorded and undo restores the original positions',()
   const done=reorganize(pending,reinforce);
   assert.deepEqual(reload(done).s,moveUnit(delay.next,reinforce));
   assert.throws(()=>reorganize(done,{from:3,to:1}));
-  for (const invalid of [0,{from:2,to:3},{from:11,to:0}])
-    assert.throws(()=>reload(reorganize(pending,invalid)),/gap/);
+  for (const invalid of [0,{from:2,to:2},{from:11,to:0},{from:11,to:3}])
+    assert.throws(()=>reload(reorganize(pending,invalid)),RangeError);
   assert.deepEqual(reload(reorganize(pending,-1)).s,delay.next);
   assert.deepEqual(undo(done),opening);
 });
