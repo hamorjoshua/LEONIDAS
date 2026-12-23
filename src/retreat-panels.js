@@ -41,7 +41,7 @@ export function groups(s,p) {
     for(const {op,id} of onDuty) {
       const post=s.posted.find(q=>q.id===id);
       const time=post?' · '+showCount(post.due-s.turn,'contact')+' left':'';
-      groups.push([jobs[op]+time,[id]]);
+      groups.push([(jobs[op]??'Awaiting orders')+time,[id]]);
     }
   }
   return [...groups,['Scattered',s.scattered],['Lost',s.lost],['Safe',s.safe]].filter(([,reg])=>reg.length);
@@ -61,7 +61,7 @@ export function dossier(s,p,i) {
   ${ops.length?info('Plan an order',`<div class="ops">${ops.map(op=>{
     const a=p.wave?planOperation(p,op):list.find(o=>o.op===op);
     return `<button data-do="select" data-n="${p.legal.indexOf(a)}">${ico(op)}${jobs[op]}</button>`;
-  }).join('')}</div>`):!s.result?'<p class="muted">No individual assignment is available for this regiment on the current road. Equivalent regiments use the first eligible unit in line.</p>':''}
+  }).join('')}</div>`):!s.result?'<p class="muted">No individual assignment is available for this regiment on the current road.'+(p.individual?'':' Equivalent regiments use the first eligible unit in line.')+'</p>':''}
   ${button('army','Full army roll','people','outline')}`;
 }
 export function pursuit(s,p) {
@@ -113,6 +113,9 @@ export function prediction(p) {
       detail('Organized',active(s)+' before · '+active(next)+' after')+
       detail('Scattered',next.scattered.length)+detail('Lost',next.lost.length)+detail('Safe',next.safe.length)+
       detail('Orders remaining',next.map.deadline-next.turn))+
+    (p.payment?info('Defence',detail('Rotate to the rear',line(s,log.defenders))+
+      detail('Stay ready',line(s,log.contact.line.filter(i=>i!==s.reserve&&!log.defenders.includes(i))))+
+      (p.payment.reserve?detail('Reserve committed',nameOf(s,s.reserve)):'')):'')+
     (next.result?section(endTitle(next),won(next)?'The withdrawal succeeds.':'This order ends the campaign in defeat.'):
       info('Next contact',following.map(x=>`<div class="future">${detail(roadNames[x.type],fuse?'Final wave':next.grace?'Unopposed':foes[x.kind]+' '+x.power+' vs guard '+x.defence)}
        <p>Ready · ${line(next,x.ready)}</p><p>In column · ${ids(queue(next,x))||'None'}</p></div>`).join(''))+
@@ -126,6 +129,7 @@ export function recommendation(s,p,plan) {
   return miniatureRow(s.leg===3?'bridge':p.a.unit>=0?s.map.roster[p.a.unit]:p.f.type,s.leg===3?'Bridge captain':doctrines[plan],
     s.leg===3?'The captain compares the next three decisions and the final wave.':
     'Your officers compared five doctrines up to six contacts ahead. This is their preferred first order. They can be wrong.')+
+    (p.individual&&!p.wave?'<p>Staff advice assumes automatic defence. You can change the defenders after previewing the order.</p>':'')+
     info(jobs[p.a.op],(p.wave?detail('Send across',p.wave.split):detail('Road',roadNames[p.f.type]))+
       (p.a.unit>=0?detail('Regiment',nameOf(s,p.a.unit)):'')+'<p>'+p.description+'</p>'+detail(p.outcome,p.advance))+
     button('adopt','Preview this order','quill','commit');
@@ -136,6 +140,7 @@ export function journal(game) {
       info('Turn '+e.turn+' · '+jobs[e.order.op],
         `<div class="encounter">${mark(e.terrain)}${roadNames[e.terrain]}<b>${foes[e.foe]}</b>${mark(e.foe)}</div>`+(e.order.unit>=0?detail('Assigned',nameOf(game.s,e.order.unit)):'')+
         (e.order.op==='equip'?detail('Equipped',nameOf(game.s,e.order.target)):'')+
+        (e.defenders?detail(e.order.defenders?'Defenders chosen':'Auto defence',line(game.s,e.defenders)):'')+
         (e.split?detail('Sent across',e.split):'')+detail(e.outcome,e.advance)+
         e.events.map(event=>'<p>'+event+'</p>').join('')+
         `<small>${e.active} organized · ${e.safe} safe</small>`)).join(''));
@@ -150,16 +155,22 @@ export function campaigns(game,history) {
   ${info('Selected campaigns',scenarios.map(([n,title,note])=>`<button data-do="scenario" data-n="${n}" class="scenario"><b>${n}</b><span><strong>${title}</strong><small>${note}</small></span>${ico('chevron-right')}</button>`).join(''))}
   ${history.length?info('Recent results',history.map(r=>`<button class="scenario" data-do="scenario" data-n="${r.seed}"><b>${r.seed}</b><span>${r.win?'Victory':'Defeat'} · ${r.saved} saved · ${r.turn} turns</span>${ico('rotate-ccw')}</button>`).join('')):''}
   <p class="muted">${pool.eligible.toLocaleString('en-US')} verified starts. Seven unverified or impossible starts are excluded.</p>
+  <a class="classic" href="${game.individual?'./':'?prototype=b'}">${game.individual?'Return to the standard campaign':'Try Prototype B · Choose your defenders'}</a>
+  <small>Each version keeps a separate save.</small>
   <a class="classic" href="./classic.html">Play the original Buffer Stack</a>`;
 }
-export const guide=
+const fieldGuide=individual=>
   '<div class="actions">'+button('journal','Journal','book','outline')+button('campaign','Campaigns','map','outline')+'</div>'+
   miniatureRow('horse','Bring seven home','Lead twelve regiments over three roads. Get at least seven across the river and destroy the bridge by the deadline. If you eliminate every pursuer first, the organized troops escape automatically. Both endings require seven survivors.')+
   section('Choose a road','At each fork the map pulls back. Compare the distance, reward and opening attack on each road. Tap a road or a route card to preview it. To switch, pinch back out and tap the other road, or pick it in the itinerary. Your first order on a road locks it in.')+
   section('Follow the column','Retreat down the page. The enemy approaches from above in red. Each rear guard figure represents one point of strength. Several can belong to one regiment. The figures around the wagon are the regiments waiting in the column. Tap a figure to identify it or a plate to inspect the formation. The gold arrow shows the proposed move. The red trail marks the ground already covered.')+
   section('Explore the map','Pinch to zoom and drag with one finger to move across the paper. You can take over any camera movement, even during a march. Red corners mark your army from a distance. Scouting costs no turns and keeps your planned order. On a computer, use the wheel and drag, or focus the map and use the arrow keys, plus and minus, 0 for the whole map and Home to follow the army.')+
-  section('Your first order','On a phone, the four keys below the map select quick orders. All orders opens the full list. The map previews each change to attack and defense. Tap the predicted outcome beside Issue order for the full forecast. Only issuing an order advances time and locks the road.')+
-  section('Keep the column moving','A regiment’s top-right number is its strength. Up to four regiments arrive from the front, three on a ford or causeway. Your assigned unit usually leaves the line. The rest defend in order until their strength covers the attack. Used troops rotate to the rear. You advance one section, plus one if the guard holds, plus any bonuses.')+
+  (individual?
+  section('Choose a duty','Tap a portrait to take a regiment out of line and see the remaining strength. Choose a duty or tap Return to line. Changing orders restores automatic defence.')+
+  section('Choose the defenders','The shields show who will defend and rotate to the rear. Tap a shield to keep that regiment ready. Tap Ready to commit another. Match or exceed the attack, or use every defender if the attack is too strong. An existing reserve joins automatically when needed. Tap Auto defence to undo your picks.')+
+  section('Look ahead','Next guard shows who will be ready after this order. At a fork, compare both possible guards. Only Issue order spends a turn and locks the road.'):
+  section('Your first order','On a phone, the four keys below the map select quick orders. All orders opens the full list. The map previews each change to attack and defense. Tap the predicted outcome beside Issue order for the full forecast. Only issuing an order advances time and locks the road.'))+
+  section('Keep the column moving','A regiment’s top-right number is its strength. Up to four regiments arrive from the front, three on a ford or causeway. Your assigned unit usually leaves the line. By default the rest defend in order until their strength covers the attack. Used troops rotate to the rear. You advance one section, plus one if the guard holds, plus any bonuses.')+
   section('When the line breaks','A shortfall scatters troops from the front of the waiting column. Cavalry can pick off stragglers and flankers can catch detached troops. A deep recoil can also bypass a pursuer. A deficit the column cannot cover, or fewer than four organized troops on the road, means a rout.')+
   info('Know your regiments',Object.entries(role).map(([arm,text])=>`<div class="guide-unit">${mark(arm)}<p><b>${arms[arm]}.</b> ${text}</p></div>`).join(''))+
   section('The two roads','Finish the direct road to gain one battery, with room for one at most. A longer detour recovers the first scattered regiment at strength one. Excess movement carries forward. Tap the landscape conditions or turn counter for the full itinerary.')+
@@ -167,3 +178,5 @@ export const guide=
   miniatureRow('bridge','The last crossing','Wave size counts all regiments crossing by bridge and ferry. You can leave the bridge empty. The weakest cross first. The strongest left behind must cover the wave. A specialist held back can neither defend nor cross. The ferry automatically takes the last regiment in the column. When the column is empty, you can use that place for one more at the front. Hold the final road contact while moving at least three sections to earn one free wave. Pressure rises every two waves.')+
   section('Leave time for the fuse','Allow at least two orders. Choose how many to send while the demolition party lights the fuse. A stored battery covers a shortage of up to two. The last wave is forced. A skilled party brings one companion, while an improvised crew uses a place for powder and escapes alone. Anyone left behind is lost. Losing the bridge is a defeat even with seven safe.')+
   section('Consult the staff','Advice compares plans from this position. You can preview the recommendation without issuing it. All campaigns are deterministic. Use the journal to see where the situation changed, then replay the same seed.');
+export const guide=fieldGuide(false);
+export const guardGuide=fieldGuide(true);

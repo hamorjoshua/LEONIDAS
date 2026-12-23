@@ -104,7 +104,7 @@ export function forecast(s) {
 
 // A command batches the routine arrival of the rear guard and payment of the
 // attack. It commits a concrete formation to duty, leaving the rest to defend.
-export function orders(s, f) {
+export function orders(s, f, individual = false) {
   const out = [];
   const add = (op, unit = -1, target = -1) => out.push({route:f.route, op, unit, target});
   if (s.leg === 3) return bridgeOrders(s,f);
@@ -117,7 +117,7 @@ export function orders(s, f) {
   // Equally strong formations of the same arm have identical powers.
   for (const i of f.ready) {
     const arm = s.map.roster[i], key = arm + s.strength[i] + Boolean(s.tools & (1<<i));
-    if (chosen.has(key)) continue;
+    if (!individual && chosen.has(key)) continue;
     chosen.add(key);
     if (convoy < 2) add('march',i);
     if (s.reserve < 0) add('reserve',i);
@@ -144,7 +144,7 @@ export function orders(s, f) {
   return out;
 }
 
-export const legalOrders = s => forecast(s).flatMap(f=>orders(s,f));
+export const legalOrders = (s,individual=false) => forecast(s).flatMap(f=>orders(s,f,individual));
 
 function copy(s) {
   return { ...s, road:s.road.slice(), ready:s.ready.slice(), posted:s.posted.slice(),
@@ -266,11 +266,28 @@ export function applyOrder(s, f, a, log) {
     }
     need -= t.strength[s.reserve]; engaged.push(s.reserve); t.reserve = -1;
   }
-  while (need > 0 && t.ready.length) {
-    const id = t.ready.shift();
-    need -= t.strength[id];
-    engaged.push(id);
+  // A reserve intervenes before payment. A detachment can never pay twice.
+  // A manual selection is a subset, never a way to rearrange the column.
+  const start=engaged.length;
+  if (a.defenders!==undefined) {
+    const ids=a.defenders;
+    if (!Array.isArray(ids) || ids.length>t.ready.length || need<=0)
+      throw Error('Invalid defence');
+    const paid=t.ready.filter(id=>ids.includes(id));
+    if (paid.length!==ids.length || paid.some((id,k)=>id!==ids[k]))
+      throw Error('Defenders must be in line order');
+    need-=value(t,paid);
+    if (need>0 && paid.length<t.ready.length) throw Error('Incomplete defence');
+    t.ready=t.ready.filter(id=>!ids.includes(id));
+    engaged.push(...paid);
+  } else {
+    while (need > 0 && t.ready.length) {
+      const id = t.ready.shift();
+      need -= t.strength[id];
+      engaged.push(id);
+    }
   }
+  if (log) log.defenders=engaged.slice(start);
   // The queue wraps. Shortfalls can reach even the regiment just committed.
   t.road.push(...engaged);
   const broke = need > 0;
@@ -344,11 +361,16 @@ export function applyOrder(s, f, a, log) {
   return t;
 }
 
-export function step(s,a,log) {
+export function step(s,a,log,individual=false) {
   for (const f of forecast(s)) {
     if (f.route !== a.route) continue;
-    const legal = orders(s,f).find(x=>x.op===a.op && x.unit===a.unit && x.target===a.target);
-    if (legal) return applyOrder(s,f,legal,log);
+    const legal = orders(s,f,individual).find(x=>x.op===a.op && x.unit===a.unit && x.target===a.target);
+    if (!legal) break;
+    if (a.defenders!==undefined) {
+      if (!individual || s.leg===3) throw Error('Manual defence unavailable');
+      legal.defenders=a.defenders;
+    }
+    return applyOrder(s,f,legal,log);
   }
   throw Error('Illegal order '+JSON.stringify(a));
 }

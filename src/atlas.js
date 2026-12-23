@@ -107,10 +107,10 @@ function retreat(b,p,v,k,hits,layout,demolished){
   const fileX=clamp(layout.fileX,margin,WIDTH-margin);
   const detached=v.onDuty;
   if(detached.length){
-    const first=detached.find(t=>t.id===a.unit)??detached[0];
+    const first=detached.find(t=>t.id===(p.lift??a.unit))??detached[0];
     const dx=fileX>center?68:WIDTH-68;
     detached.forEach(({id},i)=>regiment(b,hits,s,id,dx+offset(i,detached.length,18),222,34,true));
-    caption(b,hits,'army',dx,236,ordinal(first.id+1)+' '+jobs[first.op]+(detached.length>1?' +'+(detached.length-1):''),green,null,12);
+    caption(b,hits,'army',dx,236,ordinal(first.id+1)+' '+(jobs[first.op]??'Orders')+(detached.length>1?' +'+(detached.length-1):''),green,null,12);
   }
   // Keep the escorts close to the wagon so they clear the roadside buildings.
   v.waiting.slice(flank).forEach((id,i)=>regiment(b,hits,s,id,fileX+offset(i,file,20),y-60,38,true));
@@ -266,7 +266,15 @@ export function attachAtlas(main,p,journal,choose,reason='reset'){
     return {...fieldLayout(trail,progress),progress,shortMove};
   }
   function targetPose(target){
-    return target==='map'?whole:cameraAt(1,target==='bridge'?bridgeWindow:procession().area);
+    if(target==='map')return whole;
+    const area=target==='bridge'?bridgeWindow:procession().area;
+    // Fit the wagon and both lines above the hand on a phone. Retain the
+    // sheet's coordinate system so taps, panning and zoom stay registered.
+    if(p.individual&&target==='field'&&matchMedia('(max-width:900px)').matches){
+      const scale=2.95;
+      return {scale,x:WIDTH/2-(area.x+area.width/2)*scale,y:-area.y*scale};
+    }
+    return cameraAt(1,area);
   }
   function draw(k){
     elapsed=k;
@@ -335,6 +343,7 @@ export function attachAtlas(main,p,journal,choose,reason='reset'){
   }
   function layout(){
     if(!active||!loaded)return;
+    if(follow&&p.individual&&!atBridge)pose=targetPose(normal);
     const size=Math.round(sheet.getBoundingClientRect().width*clamp(window.devicePixelRatio||1,2,3));
     if(!size)return;
     if(ctx&&size===canvas.width)return;

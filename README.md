@@ -30,6 +30,17 @@ At the river, **Wave size** counts everyone crossing by bridge and ferry togethe
 
 The original [Buffer Stack game](classic.html) remains available from the campaign menu with its original save key.
 
+## Prototype B
+
+Open **Campaigns → Try Prototype B** or add `?prototype=b` to the game URL. The two campaigns have separate saves and result histories. Use the laurel to switch back.
+
+- Tap a rear guard portrait to see what it costs to detach that regiment. Choose a duty or return it to the line. You can also give a general order such as Hold.
+- The filled shields show who will defend and rotate to the back. Tap **Defend** to keep a regiment ready or **Ready** to commit it. Cover the attack with any combination, including excess strength. Selected defenders rotate in line order. A reserve intervenes automatically if needed. If the attack overwhelms the entire line, everyone defends.
+- **Auto defence** restores the default selection. Choosing a different order also resets the defenders. **Next guard** shows the result before you issue the order. On the last contact before a fork it previews both roads.
+- Only **Issue order** spends a turn. The journal records who defended. Staff advice and the benchmark simulations use automatic defence. The river rules are unchanged.
+
+For a comparison, open campaign 638 on the Ridge. Hold with the automatic defenders, then try the same order with just the 3rd Infantry and 4th Cavalry defending. Both plans cover the cavalry attack and gain two sections. Look at which regiments will face the artillery next.
+
 ## Playtest positions
 
 | Seed | Focus |

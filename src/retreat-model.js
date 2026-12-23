@@ -92,20 +92,24 @@ export function planOperation(p,op) {
   return options.find(a=>a.unit===p.a.unit&&a.target===p.a.target)??options[0];
 }
 
-export function draft(s,requested) {
+export function draft(s,requested,individual=false) {
   if (s.result) return null;
   const fronts=forecast(s);
   const f=fronts.find(x=>x.route===requested?.route)??fronts[0];
-  const legal=orders(s,f);
+  const legal=orders(s,f,individual);
   // Switching roads can change who is in formation. Never reassign an
   // explicit order to another regiment or a different recipient.
   const match=legal.find(x=>x.op===requested?.op &&
     (requested.unit===undefined||x.unit===requested.unit) &&
     (requested.target===undefined||x.target===requested.target));
-  const a=match??legal.find(x=>x.op==='cross'&&x.target===1)??legal[0];
+  let a=match??legal.find(x=>x.op==='cross'&&x.target===1)??legal[0];
+  if (match && requested.defenders!==undefined) {
+    if (!Array.isArray(requested.defenders)) throw Error('Invalid defence');
+    a={...a,defenders:requested.defenders.slice()};
+  }
   const change=requested?.op&&!match?jobs[requested.op]+' unavailable here. '+jobs[a.op]+' selected.':'';
   const log={};
-  const next=step(s,a,log);
+  const next=step(s,a,log,individual);
   const moved=(before,after)=>after.filter(i=>!before.includes(i));
   const dispersed=moved(s.scattered,next.scattered);
   const losses=moved(s.lost,next.lost);
@@ -134,26 +138,32 @@ export function draft(s,requested) {
     a.op==='light'?'Fuse lit':log.free?'Unopposed': 'Bank held'):log.broke?'Line breached':'Line holds';
   const advance=wave?showCount(rescued.length,'regiment')+' across':log.advance?'+'+showCount(log.advance,'section'):'No advance';
   const danger=next.result?!won(next):!!(log.broke || losses.length || (next.leg===3 && next.safe.length+active(next)<7));
+  const description=individual&&a.op==='stand'?
+    'Defenders rotate to the back. Unused regiments stay ready.':explain(s,a,f);
   return {s,fronts,f,legal,a,next,log,losses,dispersed,rescued,wave,outcome,advance,danger,events,change,
-    description:explain(s,a,f),following:forecast(next)};
+    description,following:forecast(next),individual};
 }
 
 // Saves are just a verified seed and a replayable sequence of legal orders.
 // The screen never trusts stored HTML or mutable snapshots of the army.
-export function restore(seed=starter,moves=[]) {
+export function restore(seed=starter,moves=[],individual=false) {
   if (!validSeed(seed) || !Array.isArray(moves) || moves.length>22) throw Error('Invalid record');
-  const game={s:initial(seed),moves:[],journal:[]};
+  const game={s:initial(seed),moves:[],journal:[],individual};
   for (const move of moves) commit(game,move);
   return game;
 }
 export function commit(game,order) {
   const s=game.s;
-  const legal=legalOrders(s).find(x=>same(x,order));
+  const legal=legalOrders(s,game.individual).find(x=>same(x,order));
   if (!legal) throw Error('Order not legal in this position');
-  const p=draft(s,legal);
+  const p=draft(s,order,game.individual);
   const {a,f,outcome,advance,events}=p;
   const entry={turn:s.turn+1,leg:s.leg,terrain:f.type,foe:f.kind,order:a,
     outcome,advance,events,split:p.wave?.split??null,remaining:p.next.left,active:active(p.next),safe:p.next.safe.length};
+  if (game.individual && !p.wave) {
+    entry.defenders=p.log.defenders;
+    if (s.reserve>=0 && p.log.contact.line.includes(s.reserve)) entry.defenders=[s.reserve,...entry.defenders];
+  }
   game.journal.push(entry);
   game.moves.push(a);
   game.s=p.next;

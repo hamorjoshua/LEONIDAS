@@ -228,7 +228,8 @@ export function situation(p) {
   const onDuty=s.posted.map(t=>({id:t.id,op:t.job}));
   if (s.reserve>=0&&!line.includes(s.reserve)) onDuty.push({id:s.reserve,op:'reserve'});
   if (a.unit>=0&&!line.includes(a.unit)&&!rescued.includes(a.unit)) onDuty.push({id:a.unit,op:a.op});
-  const detached=onDuty.map(t=>ordinal(t.id+1)+' '+jobs[t.op]);
+  if (p.lift!==undefined) onDuty.push({id:p.lift,op:'assign'});
+  const detached=onDuty.map(t=>ordinal(t.id+1)+' '+(jobs[t.op]??'Awaiting orders'));
   const casualties=losses.concat(dispersed);
   const threat=free?'Unopposed':foes[f.kind]+' '+attack;
   const {span=[],ferry}=p.wave??{};

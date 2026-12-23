@@ -2,6 +2,7 @@ import {situation,roadCaption,roadsFor,initialView} from './march-map.js';
 import {active,won} from '../sim/campaign.js';
 import {ico,crest,finishes} from './insignia.js';
 import {miniature} from './miniatures.js';
+import {formation,assignments,nextGuard} from './guard-board.js';
 import {arms,foes,roadNames,jobs,projects,weather,ordinal,nameOf,hasKit,
   showCount,ids,capitalize,endTitle,endReason,roadOrdinal} from './retreat-model.js';
 
@@ -50,7 +51,7 @@ function atlas(p,v) {
       ${button('pursuit','Pursuit','counter')}
       ${button('journal','Journal','book')}
       ${button('advice','Advice','quill','more-orders')}
-      ${roads?button('orders','All orders','book-open','more-orders'):button('army','Army','people','more-orders')}
+      ${roads&&!p.individual?button('orders','All orders','book-open','more-orders'):button('army','Army','people','more-orders')}
     </div>
   </section>`;
 }
@@ -66,6 +67,7 @@ function routeChoice(p){
       <small>${foes[r.kind]} ${r.power} · Guard ${r.defence}</small>
     </button>`).join('')}</div>
     <p>Pinch to zoom. Drag to explore. Tap a road to preview it.</p>
+    ${p.individual?'<p class="trial-note">Prototype B · Choose a regiment for duty or change who defends. Defenders rotate to the rear.</p>':''}
   </section>`;
 }
 export const portrait=arm=>miniature(arm,'portrait');
@@ -150,26 +152,34 @@ function shortcuts(p) {
 }
 function orderPanel(p,v) {
   const {s,a,next,description,danger,outcome,advance,events}=p;
-  const warning=next.result?(a.op==='last'?(won(next)?'The army will be saved.':'The retreat will fail.'):endReason(next)):s.leg===3&&next.safe.length+active(next)<7?'Fewer than seven can still get out.':
+  const manual=p.individual&&!p.wave;
+  const warning=next?.result?(a.op==='last'?(won(next)?'The army will be saved.':'The retreat will fail.'):endReason(next)):s.leg===3&&next.safe.length+active(next)<7?'Fewer than seven can still get out.':
     s.leg===3&&a.op==='light'?'Only the last wave will follow.':projects.includes(a.op)?'Uses this road’s only project.':'';
-  return `<section class="orders ${s.leg===3?'river-orders':''}" aria-labelledby="orders-heading">
-    <div class="staff">${guard(p,v)}${column(p,v)}${resources(s)}</div>
+  const heading=manual?`<div class="section-title guard-heading"><h3 id="orders-heading">Rear guard</h3>
+      ${button('army','Army roll','people','link')}${button('advice','Advice','quill','link')}</div>
+    ${formation(p,v)}${assignments(p)}`:
+    `<div class="staff">${guard(p,v)}${column(p,v)}${resources(s)}</div>
     <div class="section-title order-title"><h3 id="orders-heading">${s.leg===3?'Crossing orders':'Orders'}</h3>${button('advice','Advice','quill','link')}</div>
-    ${p.change?`<p class="order-change" role="status">${p.change}</p>`:''}
     ${s.leg===3?'':shortcuts(p)}
     ${operations(p)}
-    ${selection(p)}
+    ${selection(p)}`;
+  return `<section class="orders ${manual?'manual':s.leg===3?'river-orders':''}" aria-labelledby="orders-heading">
+    ${manual?'<div class="guard-orders">':''}
+    ${heading}
+    ${p.change?`<p class="order-change" role="status">${p.change}</p>`:''}
     <div class="description" data-op="${a.op}"><p>${description}</p>${warning?`<small class="${danger?'bad':''}">${warning}</small>`:''}</div>
-    <div class="order-bottom">
+    ${manual?nextGuard(p):''}
+    ${p.lift!==undefined?'':p.pending?`<div class="planning" role="status">${p.pending}</div>`:`<div class="order-bottom">
     <button class="preview ${danger?'danger':''}" data-do="forecast" aria-label="${outcome} · ${advance}. Open order forecast">
       <span class="pre-top">Forecast ${ico('chevron-right')}</span>
       <span class="outcome"><strong>${outcome}</strong> <b>${advance}</b></span>
       ${events.length?`<span class="detail">${events.slice(0,2).join(' · ')}</span>`:''}
-      ${!next.result&&p.following.length===1?`<span class="detail next-order">${next.party>=0?'Next · Final crossing':next.grace?'Next · Free wave':'Next · '+foes[p.following[0].kind]+' '+p.following[0].power+' vs guard '+p.following[0].defence}</span>`:''}
+      ${!manual&&!next.result&&p.following.length===1?`<span class="detail next-order">${next.party>=0?'Next · Final crossing':next.grace?'Next · Free wave':'Next · '+foes[p.following[0].kind]+' '+p.following[0].power+' vs guard '+p.following[0].defence}</span>`:''}
       ${!next.result&&p.following.length===2?'<span class="detail next-order">Next · Choose a new road</span>':''}
     </button>
     <div class="issue-line"><button class="commit" data-do="issue">${ico(a.op==='light'||a.op==='last'?'flame':'flag')}<span>${a.op==='last'?'Destroy the bridge':a.op==='light'?'Light the fuse':'Issue order'}</span></button></div>
-    </div>
+    </div>`}
+    ${manual?`</div><div class="supply">${column(p,v)}${resources(s)}</div>`:''}
   </section>`;
 }
 export function lastReport(entry) {
@@ -192,7 +202,7 @@ export function board(game,p) {
   const s=game.s;
   if(s.result)return hero(s)+endgame(game);
   const v=situation(p);
-  return counters(s)+`<div class="wrap command-board ${p.fronts.length===2?'comparing':''} ${p.wave?'at-river':''}" data-view="${initialView(s)}">
+  return counters(s)+`<div class="wrap command-board ${p.fronts.length===2?'comparing':''} ${p.wave?'at-river':p.individual?'trial':''}" data-view="${initialView(s)}">
     <div class="map-side">${atlas(p,v)}${lastReport(game.journal.at(-1))}</div>
     ${orderPanel(p,v)}
     ${routeChoice(p)}
