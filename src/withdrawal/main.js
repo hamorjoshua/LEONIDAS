@@ -160,16 +160,18 @@ function result(p) {
   const loss = p.casualties.length ? `Lost ${roll(p.casualties)}.` : 'No losses.';
   return `<h2>${actions[p.a.op]} · ${miles(p.gain)} gained</h2><p>${loss}</p>`;
 }
+function lineStatus(group,cap) {
+  if (cap) return `Rear guard · ${cap} in contact`;
+  const present=group.filter(id=>id!==null).length;
+  return present ? `Reserve · ${present}` : 'Open line';
+}
 function roster({s,plan,p,line}) {
   const slots=plan?.selected.slots ?? s.slots;
   const front=firstLine({slots});
   const engaged=(p ?? plan.selected).f.capacity;
-  const isPreview=!!move;
   const rows=lineNames.map((label,row)=>{
     const group=slots.slice(row*width,(row+1)*width);
-    const present=group.filter(id=>id!==null).length;
     const cap=row===front ? engaged : 0;
-    const status=cap?`Rear guard · ${cap} in contact` : present?`Reserve · ${present}`:'Open line';
     const positions=group.map((id,col)=>{
       const i=row*width+col;
       const from=move?.from===i,to=move?.to===i;
@@ -181,13 +183,13 @@ function roster({s,plan,p,line}) {
       const fighting=line.indexOf(id)<engaged;
       return `<button class="position occupied${from || to?' arrived':''}${fighting?' fighting':''}"
         data-unit="${name(s.map,id)}" aria-label="${location}, ${name(s.map,id)}${fighting?', rear guard':''}"
-        ${p || isPreview?'disabled':'aria-pressed="false"'}>
+        ${p?'disabled':'aria-pressed="false"'}>
         <span class="ordinal">${ordinal(id)}</span>
         <span class="figures">${tile(id).repeat(s.map.arms[id]==='horse'?2:3)}</span>
         <b>${names[s.map.arms[id]]}</b></button>`;
     }).join('');
     return `<section class="rank${cap?' front':''}" aria-label="Line ${label}">
-      <small>Line ${label}<span>${status}</span></small><div>${positions}</div></section>`;
+      <small>Line ${label}<span>${lineStatus(group,cap)}</span></small><div>${positions}</div></section>`;
   }).join('');
   return `<div class="files" aria-label="Army lines">${rows}</div>`;
 }
@@ -201,29 +203,25 @@ function recovery({s,p}) {
 }
 
 function nextOrder({op,before,after,change}) {
-  let detail='';
-  const quote=after ?? before;
-  if (change==='new') detail='<em>New order</em>';
-  if (change==='lost') detail='<em>Unavailable</em>';
-  if (change==='changed') {
-    const past=before.loss!==after.loss || before.gain!==after.gain ?
-      'Was '+cost(before.loss,before.gain) : `${before.commit} → ${after.commit} committed`;
-    detail=`<em>${past}</em>`;
-  }
-  return `<div class="projection ${change}">
-    <strong>${ico(icon[op])}${actions[op]}</strong>
-    <span>${cost(quote.loss,quote.gain)}</span>${detail}</div>`;
+  const title=`<strong>${ico(icon[op])}${actions[op]}</strong>`;
+  if (!after) return `<div class="projection lost">${title}<em>Unavailable</em></div>`;
+  let detail=`${after.commit} committed`;
+  if (change==='new') detail=`New · ${after.commit} committed`;
+  if (change==='changed') detail=before.loss!==after.loss || before.gain!==after.gain ?
+    'Was '+cost(before.loss,before.gain) : `${before.commit} → ${after.commit} committed`;
+  return `<div class="projection ${change}" data-order="${op}">
+    ${title}<span>${cost(after.loss,after.gain)}</span><em>${detail}</em></div>`;
 }
 
-function outlook({plan}) {
+function outlook(plan,previewing=false) {
   const {base,selected,differences}=plan;
   const { f }=selected;
   const pressure=base.f.pressure===f.pressure ? f.pressure : `${base.f.pressure} → ${f.pressure}`;
-  const unchanged=move && differences.every(d=>d.change==='same') && base.f.pressure===f.pressure;
-  return `<div class="outlook">
-    <button class="next-enemy" data-act="enemy"><small>Next turn</small><span>${ground[f.road.type]} · ${pressure} attack ${ico('chevron-right')}</span></button>
-    <div class="projections">${differences.map(nextOrder).join('')}</div>
-    ${unchanged?'<p class="unchanged">Orders and costs stay the same.</p>':''}</div>`;
+  const unchanged=base!==selected && differences.every(d=>d.change==='same') && base.f.pressure===f.pressure;
+  const heading=unchanged?'Same orders':previewing?'Order preview':'Next orders';
+  return `<button class="next-enemy" data-act="enemy"><small>${heading}</small>
+    <span>${ground[f.road.type]} · ${pressure} attack ${ico('chevron-right')}</span></button>
+    <div class="projections">${differences.map(nextOrder).join('')}</div>`;
 }
 
 function inspection({s,p}) {
@@ -243,7 +241,7 @@ function inspection({s,p}) {
 function armyBoard(view) {
   const {s,line,log,p}=view;
   const exchange=move && s.slots[move.to]!==null;
-  let instruction='Move or swap up to one line away';
+  let instruction='Tap or drag a regiment to preview orders';
   if (p) instruction='Fight from left to right in the first occupied line';
   else if (!line.length) instruction='No ready regiments';
   else if (move) {
@@ -263,7 +261,7 @@ function armyBoard(view) {
     ${receipt}
     ${!p && s.route<0?lanes(view):''}
     ${roster(view)}
-    ${p?inspection(view):outlook(view)}
+    ${p?inspection(view):`<div class="outlook hand" aria-live="polite" aria-atomic="true">${outlook(view.plan)}</div>`}
     ${recovery(view)}
     <div class="reform-actions">${controls}</div>`;
 }
@@ -295,10 +293,29 @@ function render() {
   $('orders').className=showArmy?'reform':phase;
   $('orders').setAttribute('aria-label',showArmy?'Army formation':'Orders');
   $('orders').innerHTML=showArmy?armyBoard(game):phase==='order'?orders(game):end(game);
-  if (plan && !move && game.line.length) {
-    bindMovement(document.querySelector('.files'),document.querySelector('.reform-title span'),s.slots,choice=>{
-      move=choice;
-      render();
+  if (plan && game.line.length) {
+    const hand=document.querySelector('.hand');
+    const ranks=document.querySelectorAll('.files .rank');
+    bindMovement(document.querySelector('.files'),document.querySelector('.reform-title span'),{
+      s,route,move,
+      // Keep the board and its pointer capture intact as the hand changes.
+      showHand(candidate) {
+        const current=candidate ?? plan;
+        hand.innerHTML=outlook(current,!!candidate);
+        const {slots,f}=current.selected;
+        const front=firstLine({slots});
+        ranks.forEach((rank,row)=>{
+          const cap=row===front?f.capacity:0;
+          rank.classList.toggle('front',cap>0);
+          rank.querySelector('small span').textContent=lineStatus(slots.slice(row*width,(row+1)*width),cap);
+        });
+      },
+      propose(choice) {
+        const keyboard=document.activeElement?.matches('.position:focus-visible');
+        move=choice;
+        render();
+        if (keyboard) document.querySelector(choice?'.position[aria-pressed="true"]':'.position.occupied:enabled')?.focus();
+      }
     });
   }
   const armyLink=showArmy?['map','map','Map']:['army','people','Army'];
@@ -367,7 +384,8 @@ function guide() {
     <h3>Each turn</h3>
     <p>The enemy acts first. At a fork, tap either road to see its distance and the pursuit you’ll face. Giving an order locks in that road until the next fork.</p>
     <p>Your first occupied line fights left to right, limited by the road width. Choose an order and how many regiments to commit. Losses are exact. <b>Lost</b> is permanent. <b>Rest</b> means sitting out one exchange before returning to the back. <b>Ready</b> stays in the column. <b>Reserve</b> is beyond the fighting width of this road or engagement.</p>
-    <p>After each order you can <b>fill a gap</b> or <b>swap two ready regiments</b>. Either uses your one move. Stay in the same line or go one line forward or back. Drag a regiment or tap it and then its destination. Choose Reset to try another move or Keep formation to pass.</p>
+    <p>After each order you can <b>fill a gap</b> or <b>swap two ready regiments</b>. Either uses your one move. Stay in the same line or go one line forward or back.</p>
+    <p>Drag a regiment across the formation to see next turn’s orders change. You can also tap a regiment, then tap different destinations to compare them. Green orders are new. Crossed-out orders would become unavailable. Only the move you confirm counts. Choose Reset to pick a different regiment or Keep formation to pass.</p>
     <p>Gaps stay open until filled. Empty lines rotate out after an order. Resting regiments return at the back after the next exchange. Next turn’s costs assume the largest legal commitment. At forks you can compare roads before committing. Without a ready guard, any attack destroys the column.</p>
     <h3>Orders</h3>
     <p><b>Defend</b> moves one mile and sends all attackers back. You lose at least one. A larger guard can reduce losses. Four require two neighboring infantry or grenadier regiments. Commit at least two. Attack cannot exceed your commitment by more than one.</p>

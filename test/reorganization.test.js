@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { home } from '../sim/withdrawal/model.js';
 import { fresh, enableLines, preview, reconstruct, issue, reorganize, undo, distance } from '../src/withdrawal/campaign.js';
-import { formationPlan } from '../src/withdrawal/formation.js';
+import { destinations, formationPlan } from '../src/withdrawal/formation.js';
 import { canMove, moveUnit, guardSlots } from '../src/withdrawal/lines.js';
 
 const reinforce={from:5,to:0};
@@ -10,6 +10,41 @@ const opening=enableLines(fresh());
 const delay=preview(reconstruct(opening).s,1,'delay',2);
 const pending=issue(opening,delay);
 const reload=record=>reconstruct(JSON.parse(JSON.stringify(record)));
+
+test('comparing drop targets builds each hand from the original formation',()=>{
+  const s=reload(pending).s;
+  const original=structuredClone(s);
+  const choices=destinations(s,1,5);
+  assert.equal(choices[5],null);
+  assert.equal(destinations(s,1,2)[8],null);
+  assert.deepEqual(Object.keys(choices[0].base.orders),['withdraw']);
+  assert.equal(choices[2].selected.orders.counter.loss,1);
+  assert.equal(choices[2].selected.orders.defend,undefined);
+  assert.equal(choices[0].selected.orders.counter.loss,0);
+  assert.equal(choices[0].selected.orders.defend.commit,3);
+  assert.deepEqual(choices[0].selected.slots,[5,null,2,3,4,null,6,7,8,9,10,11]);
+  for (const [to,plan] of choices.entries()) {
+    if (!plan) continue;
+    assert.deepEqual(plan,formationPlan(s,1,{from:5,to}));
+    assert.deepEqual(plan.selected.slots,reload(reorganize(pending,{from:5,to})).s.slots);
+  }
+  assert.deepEqual(s,original);
+});
+
+test('a hand can gain and lose an order together, or change the pursuit and costs',()=>{
+  const opening=seed=>reconstruct(enableLines(fresh(seed))).s;
+  const s=preview(opening(1),0,'withdraw',1).next;
+  const plans=destinations(s,0,1);
+  assert.equal(plans[6].differences.find(d=>d.op==='delay').change,'new');
+  assert.equal(plans[6].differences.find(d=>d.op==='obstruct').change,'lost');
+  assert.equal(plans[6].selected.orders.obstruct,undefined);
+  const after=preview(opening(5),0,'delay',1).next;
+  const {base,selected,differences}=destinations(after,0,1)[3];
+  assert.equal(base.f.pressure,0);
+  assert.equal(selected.f.pressure,2);
+  assert.equal(differences.find(d=>d.op==='withdraw').change,'changed');
+  assert.equal(selected.orders.withdraw.loss,2);
+});
 
 test('a single regiment fills a gap, leaving every other position intact',()=>{
   const s=delay.next;
@@ -135,15 +170,18 @@ test('forecasts match actual orders on both roads for every legal move through t
     const moves=[null];
     for (const from of s.slots.keys()) for (const to of s.slots.keys())
       if (canMove(s.slots,from,to)) moves.push({from,to});
-    for (const lane of s.route<0?[0,1]:[s.route]) for (const choice of moves) {
-      const {selected}=formationPlan(s,lane,choice);
-      const actual=moveUnit(s,choice);
-      const expected=preview(actual,lane);
-      assert.deepEqual(selected.f,expected.f);
-      assert.deepEqual(new Set(Object.keys(selected.orders)),new Set(expected.options.map(a=>a.op)));
-      for (const [kind,order] of Object.entries(selected.orders)) {
-        const {a,gain}=preview(actual,lane,kind);
-        assert.deepEqual(order,{gain,commit:a.commit,loss:a.loss});
+    for (const lane of s.route<0?[0,1]:[s.route]) {
+      const hands=s.slots.map((_,from)=>destinations(s,lane,from));
+      for (const choice of moves) {
+        const {selected}=choice?hands[choice.from][choice.to]:formationPlan(s,lane);
+        const actual=moveUnit(s,choice);
+        const expected=preview(actual,lane);
+        assert.deepEqual(selected.f,expected.f);
+        assert.deepEqual(new Set(Object.keys(selected.orders)),new Set(expected.options.map(a=>a.op)));
+        for (const [kind,order] of Object.entries(selected.orders)) {
+          const {a,gain}=preview(actual,lane,kind);
+          assert.deepEqual(order,{gain,commit:a.commit,loss:a.loss});
+        }
       }
     }
     if (s.turn) record=reorganize(record,move ?? -1);

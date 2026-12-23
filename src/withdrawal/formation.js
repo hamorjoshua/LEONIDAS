@@ -1,5 +1,5 @@
 import { actions, contact, distance } from './campaign.js';
-import { moveUnit } from './lines.js';
+import { canMove, moveUnit } from './lines.js';
 
 // Use the same commitment, travel cap and enemy decision as the order screen.
 function forecast(s,route) {
@@ -14,9 +14,7 @@ function forecast(s,route) {
   return { f,orders,line:s.column,slots:s.slots };
 }
 
-export function formationPlan(s,route,move=null) {
-  const base=forecast(s,route);
-  const selected=move===null ? base : forecast(moveUnit(s,move),route);
+function compare(base,selected) {
   const differences=[];
   for (const op of Object.keys(actions)) {
     const before=base.orders[op], after=selected.orders[op];
@@ -27,4 +25,18 @@ export function formationPlan(s,route,move=null) {
     differences.push({ op,before,after,change });
   }
   return { base,selected,differences };
+}
+
+export function formationPlan(s,route,move=null) {
+  const base=forecast(s,route);
+  return compare(base,move===null ? base : forecast(moveUnit(s,move),route));
+}
+
+// Each possible drop replaces the proposal. Never chain moves or advance
+// the campaign while the player is comparing the same regiment's options.
+export function destinations(s,route,from) {
+  const base=forecast(s,route);
+  return s.slots.map((_,to)=>canMove(s.slots,from,to)
+    ? compare(base,forecast(moveUnit(s,{from,to}),route))
+    : null);
 }

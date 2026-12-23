@@ -6,9 +6,11 @@ Start with twelve regiments and bring as many as you can across the river. The u
 
 1. Compare the roads. Each has a distance and a limit on how many regiments each side can deploy.
 2. Respond to the enemy. Regiments fight from left to right in the first occupied line. Lost regiments are gone permanently. Committed survivors rest for one turn before returning to the back. Empty lines rotate out after combat, but gaps within a line remain. Withdrawing can expose reserves through those gaps.
-3. After each order, the map gives way to the whole army. You get one move in the same line or either neighboring line. Drag a ready regiment into a gap to fill it, or onto a second regiment to swap their positions. You can also tap the regiment and then its destination. Check next turn’s orders and losses before confirming. Choose **Reset** to try a different move or **Keep formation** to pass.
+3. After each order, the map gives way to the whole army. You get one move in the same line or either neighboring line. Drag a ready regiment into a gap to fill it, or onto a second regiment to swap their positions.
 
-On the opening ridge, issue **Delay** with two regiments. Move the 6th Grenadiers into the first gap in Line I. They now lead infantry and cavalry, making **Counter** available next turn.
+Watch **Next orders** as you drag. The hand shows the available orders, losses and miles at the largest legal commitment. New orders appear in green, changed costs show the previous price, and crossed-out orders would become unavailable. You can also tap a regiment and then tap different destinations to compare them. Only the final move you confirm counts. Choose **Reset** to pick another regiment or **Keep formation** to pass.
+
+On the opening ridge, issue **Delay** with two regiments. Drag the 6th Grenadiers over the 3rd Infantry. **Counter** appears with one loss. Slide over either gap in Line I and **Counter** now costs zero losses because the infantry can fight alongside the grenadiers.
 
 For a full line, try **Defend** with four on the opening ridge. Swap the 5th Pioneers with the 6th Grenadiers to unlock **Obstruct**, or with the 9th Cavalry in Line II to unlock **Delay**.
 

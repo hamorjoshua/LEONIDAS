@@ -27,15 +27,24 @@ main.army-view{display:flex;width:min(96%,1090px)}
 .outlook{grid-area:outlook;min-width:0}
 .outlook small{margin:4px 0}
 .next-enemy{width:100%;justify-content:space-between;color:var(--red);font:bold 20px var(--serif);gap:2px;min-height:34px;text-align:left}
-.projection{border-top:1px solid var(--rule);padding:11px 0;font-size:15px;font-weight:600;color:var(--dim);display:grid;grid-template-columns:1fr auto;align-items:center}
+.projections{display:grid;gap:6px;margin-top:4px}
+.projection{
+  border:1px solid #b28a54;border-radius:3px;background:linear-gradient(#fff6e3,#f6dfba);
+  box-shadow:inset 0 0 0 1px #fff4d6,0 1px 2px #54311c33;
+  padding:9px 11px;font-size:15px;font-weight:600;color:var(--dim);
+  display:grid;grid-template-columns:1fr auto;align-items:center;min-height:64px
+}
 .projection strong,.inspection h3{display:flex;align-items:center;gap:7px;color:var(--navy);font-size:20px}
 .projection .ic,.inspection .ic{width:23px;height:23px}
-.projection em{grid-column:span 2;font:800 12px/1.3 DM,sans-serif;margin-top:3px;color:var(--bronze);padding-left:30px}
+.projection em{grid-column:span 2;font:650 12px/1.25 DM,sans-serif;margin-top:3px;color:var(--dim);padding-left:30px}
+.projection.new{border-color:#407451;background:linear-gradient(#f5f8da,#d9e5bc)}
+.projection.new strong,.projection.new em,.projection.new span{color:var(--green)}
+.projection.changed{border-color:var(--blue);background:linear-gradient(#f6f4e8,#deebed)}
+.projection.changed em{color:var(--blue)}
+.projection.lost{border:1px dashed #b16e4b;box-shadow:none;background:#ba371709}
 .projection.lost strong,.projection.lost em{color:var(--red)}
-.projection.lost span{text-decoration:line-through}
-.projection.new strong,.projection.new em{color:var(--green)}
-.projection.new,.projection.lost{border-left:3px solid var(--green);background:#40773f18;padding-inline:7px}
-.projection.lost{border-left-color:var(--red);background:#ba371710}
+.projection.lost strong{text-decoration:line-through}
+.projection.lost em{grid-column:2;padding:0}
 .outlook small:not(:first-child),.unchanged{border-top:1px solid var(--rule);padding-top:11px}
 .unchanged,.inspection p{font-size:15px;color:var(--dim);margin:7px 0 12px}
 .recovery{grid-area:resting;border-top:1px solid var(--rule);padding-top:10px}
@@ -64,7 +73,9 @@ main.army-view{display:flex;width:min(96%,1090px)}
 }
 .position>*{pointer-events:none}
 .position.occupied[aria-pressed]{cursor:grab;touch-action:none}
-.position.occupied[aria-pressed]:disabled{cursor:default;background:#edd9b8;box-shadow:none;opacity:.65}
+.position.occupied[aria-pressed]:disabled:not(.arrived){cursor:default;background:#edd9b8;box-shadow:none;opacity:.65}
+.position.arrived:disabled{cursor:default}
+.files:has(.arrived) .occupied.reachable{cursor:pointer;touch-action:manipulation}
 .position .ordinal{font-weight:bold;align-self:stretch;font-size:.86em;line-height:1}
 .position b{font-weight:bold}
 .figures{display:flex;align-items:center;justify-content:center;--height:clamp(37px,4.5vw,54px)}
@@ -79,9 +90,16 @@ main.army-view{display:flex;width:min(96%,1090px)}
   content:'⇄';position:absolute;top:1px;right:2px;color:var(--green);
   font:700 clamp(14px,2vw,18px)/1 sans-serif;pointer-events:none
 }
-.position.destination{background:#b5da99;border-color:#0b482a;box-shadow:inset 0 0 0 2px #0b482a}
+.position[data-effect]::before{
+  content:attr(data-effect);position:absolute;bottom:2px;padding:1px 4px;border-radius:2px;
+  color:#fff3d1;background:var(--blue);font:750 11px/1.2 DM,sans-serif;pointer-events:none
+}
+.position[data-effect^="+"]::before{background:var(--green)}
+.position[data-effect^="−"]::before{background:var(--red)}
+.position[data-effect]>*{transform:translateY(-8px)}
+.position.destination{background:#b5da99;border-color:#0b482a;box-shadow:inset 0 0 0 2px #0b482a;outline:2px solid var(--green)}
 .position.arrived,.position[aria-pressed=true]{background:var(--bar);color:#ffebbd;border-color:#986320;box-shadow:inset 0 0 0 2px #f2b658}
-.position.lifted{pointer-events:none;cursor:grabbing;opacity:.84;z-index:5;box-shadow:0 6px 16px #2f150877}
+.position.lifted{pointer-events:none;cursor:grabbing;opacity:.96;z-index:5;box-shadow:0 6px 16px #2f150877}
 .gap.vacated{border-color:var(--blue);color:var(--blue)}
 .next-enemy span{display:flex;gap:3px;align-items:center}
 @media(max-width:1020px) and (min-width:851px){
@@ -114,18 +132,25 @@ main.army-view{display:flex;width:min(96%,1090px)}
  .figures{--height:clamp(30px,4.6dvh,42px)}
  .position.fighting{border-bottom-width:3px}
  .gap b{font-size:12px}
- .outlook{border-top:1px solid var(--rule)}
+ #orders.reform:has(.hand){
+   grid-template-areas:"title" "fork" "outlook" "column" "resting" "receipt" "actions";
+ }
+ .inspection{border-top:1px solid var(--rule)}
+ .hand{position:sticky;top:0;z-index:2;background:var(--vellum);padding:0 0 4px;margin:-3px 0 0}
+ .hand small{font-size:10px;letter-spacing:.07em}
  .next-enemy{font-size:15px;min-height:29px}
- .projections{display:flex;gap:4px}
+ .projections{display:flex;gap:4px;margin:0}
  .projection{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;flex:1;min-width:0;
-  padding:6px 1px;border:1px solid #c99e68;background:#fff3d98c;text-align:center;font-size:12px}
+  padding:3px 1px;height:65px;text-align:center;font-size:12px}
  .projection strong,.inspection h3{font-size:16px;gap:4px}
  .projection .ic,.inspection .ic{width:18px;height:18px}
  .projection em{font-size:10px;padding:0;margin:0}
- .projection.new,.projection.lost{padding-inline:1px;border-left-width:2px}
- .projections:has(:nth-child(4)) strong{font-size:14px}
- .projections:has(:nth-child(4)) .ic{display:none}
- .projection:has(~:nth-child(4)),.projections:has(:nth-child(4)) .projection{font-size:11px}
+ .projections:has(>:nth-child(4)) strong{font-size:14px}
+ .projections:has(>:nth-child(4)) .ic{display:none}
+ .projections:has(>:nth-child(4)) .projection{font-size:11px}
+ .projections:has(>:nth-child(4)) em{font-size:9px}
+ .position[data-effect]::before{font-size:10px}
+ .position[data-effect] .figures{--height:clamp(26px,4dvh,36px)}
  .unchanged,.inspection p{font-size:12px;margin:4px 0;border:0;padding:0}
  .inspection small:not(:first-child){padding-top:4px;border:0}
  .recovery{padding-top:5px}
@@ -149,8 +174,13 @@ main.army-view{display:flex;width:min(96%,1090px)}
  .rank small{padding:3px 7px}
  .rank{gap:2px}
  .position .ordinal{position:absolute;left:3px;top:3px;font-size:10px}
+ .position[data-effect] .ordinal{transform:none}
+ .position[data-effect] .figures{--height:21px}
+ .gap[data-effect] .ic{height:19px}
+ .position[data-effect]::before{font-size:9px;bottom:1px}
+ .position[data-effect]>*{transform:translateY(-7px)}
  .figures{--height:29px}
- .projection{padding-block:4px}
+ .projection{height:58px;min-height:58px;gap:2px}
  .recovery>div:first-child,.receipt{font-size:11px}
  .reform-actions{padding-top:4px}
 }
@@ -160,6 +190,8 @@ main.army-view{display:flex;width:min(96%,1090px)}
  .reform-title span,.projection{font-size:11px}
  .figures{--height:26px}
  .projection strong,.receipt strong{font-size:14px}
+ .hand small{font-size:9px;letter-spacing:.02em}
+ .next-enemy{font-size:14px}
  .projection .ic{display:none}
  .recovery>div:first-child{font-size:10px}
  .resting-units b{font-size:12px}
