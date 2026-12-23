@@ -155,7 +155,7 @@ export function campaigns(game,history) {
   ${info('Selected campaigns',scenarios.map(([n,title,note])=>`<button data-do="scenario" data-n="${n}" class="scenario"><b>${n}</b><span><strong>${title}</strong><small>${note}</small></span>${ico('chevron-right')}</button>`).join(''))}
   ${history.length?info('Recent results',history.map(r=>`<button class="scenario" data-do="scenario" data-n="${r.seed}"><b>${r.seed}</b><span>${r.win?'Victory':'Defeat'} · ${r.saved} saved · ${r.turn} turns</span>${ico('rotate-ccw')}</button>`).join('')):''}
   <p class="muted">${pool.eligible.toLocaleString('en-US')} verified starts. Seven unverified or impossible starts are excluded.</p>
-  <a class="classic" href="${game.individual?'./':'?prototype=b'}">${game.individual?'Return to the standard campaign':'Try Prototype B · Choose your defenders'}</a>
+  <a class="classic" href="${game.individual?'./campaign.html':'?prototype=b'}">${game.individual?'Return to the standard campaign':'Try Prototype B · Choose your defenders'}</a>
   <small>Each version keeps a separate save.</small>
   <a class="classic" href="./classic.html">Play the original Buffer Stack</a>`;
 }

@@ -1,8 +1,22 @@
 # In Good Order
 
+[Play the fighting retreat](https://hamorjoshua.github.io/LEONIDAS/)
+
+Start with twelve regiments and bring as many as you can across the river. The upper corners show your surviving regiments and the miles left on the selected road, assuming the shortest route at later forks.
+
+1. Compare the roads. Each has a distance and a limit on how many regiments each side can deploy.
+2. Respond to the enemy. Choose an order and check the cost before issuing it. Lost regiments are gone permanently. Committed survivors rest for one turn before joining the back of the column.
+3. Keep the formation or swap one neighboring pair. The preview shows which orders the new formation makes possible next turn.
+
+The game saves each turn on this device. **Undo** takes back the latest order and its swap. **Campaign** lets you restart or try another map.
+
+## Previous campaign
+
+[Open the earlier game](https://hamorjoshua.github.io/LEONIDAS/campaign.html) to continue an old save or try [Prototype B](https://hamorjoshua.github.io/LEONIDAS/campaign.html?prototype=b). The [original Buffer Stack](https://hamorjoshua.github.io/LEONIDAS/classic.html) also remains available. The following rules and playtest positions apply to the previous campaign.
+
 A fighting retreat for one player. Lead twelve regiments over three roads, cross the river with at least seven and destroy the bridge. Time spent on an early engineering project can change who gets home on the last wave.
 
-## Play
+### Play
 
 In campaign 638, start on the ridge and retreat **down the map**. Red forces approach from the top. Blue regiments protect the wagon. Each rear-facing figure represents one point of guard strength. Tap the figure to identify its regiment. The plaque beside the wagon counts regiments in the column. The bridge at the bottom is your destination.
 
@@ -28,9 +42,9 @@ At the river, **Wave size** counts everyone crossing by bridge and ferry togethe
 - **Journal** records the route, order, losses, recoveries and rescues by turn. The seed and legal order history are saved locally after each committed order. The ten most recent completed results remain on that browser.
 - The **open book** explains combat, equipment and the fuse. Leave at least two orders to finish the crossing.
 
-The original [Buffer Stack game](classic.html) remains available from the campaign menu with its original save key.
+The original [Buffer Stack game](https://hamorjoshua.github.io/LEONIDAS/classic.html) remains available from the campaign menu with its original save key.
 
-## Prototype B
+### Prototype B
 
 Open **Campaigns → Try Prototype B** or add `?prototype=b` to the game URL. The two campaigns have separate saves and result histories. Use the laurel to switch back.
 
@@ -41,7 +55,7 @@ Open **Campaigns → Try Prototype B** or add `?prototype=b` to the game URL. Th
 
 For a comparison, open campaign 638 on the Ridge. Hold with the automatic defenders, then try the same order with just the 3rd Infantry and 4th Cavalry defending. Both plans cover the cavalry attack and gain two sections. Look at which regiments will face the artillery next.
 
-## Playtest positions
+### Playtest positions
 
 | Seed | Focus |
 | --- | --- |
@@ -65,8 +79,10 @@ npm run build
 npm run preview
 ```
 
-For development use `npm run dev`. The production build uses relative paths and precaches the campaign, classic game, fonts, icons and art with a service worker. Serve over HTTPS or localhost for installation and offline access.
+For development use `npm run dev`. The production build uses relative paths and precaches all three games, fonts, icons and art with a service worker. Serve over HTTPS or localhost for installation and offline access.
 
-The UI in [src/retreat.js](src/retreat.js) uses [the campaign model](src/retreat-model.js) to select legal orders, preview exact outcomes and reconstruct saves using [the simulator](sim/campaign.js). [Interface tests](test/retreat.test.js) play all 9,993 verified winning sequences through the command handler and check every order type on the curated starts. See the [study instructions](sim/README.md) to reproduce the policy comparisons. Running a new benchmark in the reference results directory changes the seed pool embedded at build time.
+The default game uses [the withdrawal rules](sim/withdrawal/model.js), [the pursuit AI](sim/withdrawal/play.js) and [the campaign replay logic](src/withdrawal/campaign.js).
+
+The previous UI in [src/retreat.js](src/retreat.js) uses [the campaign model](src/retreat-model.js) to select legal orders, preview exact outcomes and reconstruct saves using [the simulator](sim/campaign.js). [Interface tests](test/retreat.test.js) play all 9,993 verified winning sequences through the command handler and check every order type on the curated starts. See the [study instructions](sim/README.md) to reproduce the policy comparisons. Running a new benchmark in the reference results directory changes the seed pool embedded at build time.
 
 Fonts and original toolbar glyphs are bundled locally. [Attribution and licenses](public/NOTICE.txt).

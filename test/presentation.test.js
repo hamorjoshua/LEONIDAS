@@ -13,6 +13,14 @@ test("campaign and installed names agree, and the classic game keeps its origina
   const html = read("classic.html");
   const manifest = JSON.parse(read("public/manifest.webmanifest"));
   const campaign = read("index.html");
+  const previous = read("campaign.html");
+  assert.ok(campaign.includes('src="./src/withdrawal/main.js"'));
+  assert.ok(previous.includes('src="./src/retreat.js"'));
+  for (const page of [campaign, previous, html]) {
+    assert.ok(page.includes('href="./manifest.webmanifest"'));
+    assert.ok(page.includes('src="./src/pwa.js"'));
+    assert.ok(page.includes('id="game-update"'));
+  }
   assert.equal(manifest.name, "In Good Order");
   assert.equal(manifest.short_name, manifest.name);
   assert.ok(campaign.includes(`<title>${manifest.name}</title>`));

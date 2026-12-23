@@ -128,6 +128,22 @@ export function survey(paths,seed){
       }
     }
     switch(type){
+      case 'pass': {
+        for (const dir of [-1,1]) {
+          const x=cx+dir*31,y=cy+dir*7;
+          hills.push({x,y,side:dir,way});
+          wood(x,y+5,15,21,true,9);
+        }
+        place(tower,18,-6,16);
+        break;
+      }
+      case 'forest': {
+        for(const dir of [-1,1]) {
+          wood(cx+dir*29,cy,20,19,true,15);
+          wood(cx+dir*45,cy+14,18,12,false,6);
+        }
+        break;
+      }
       case 'village': {
         // A common with an inn on the coach road, a churchyard and a
         // narrower lane to the houses on the other side of the green.
