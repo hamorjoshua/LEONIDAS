@@ -31,12 +31,18 @@ main.army-view{display:flex;width:min(96%,1090px)}
 .projection{
   border:1px solid #b28a54;border-radius:3px;background:linear-gradient(#fff6e3,#f6dfba);
   box-shadow:inset 0 0 0 1px #fff4d6,0 1px 2px #54311c33;
-  padding:9px 11px;font-size:15px;font-weight:600;color:var(--dim);
-  display:grid;grid-template-columns:1fr auto;align-items:center;min-height:64px
+  padding:5px 11px;font-size:15px;font-weight:600;color:var(--dim);
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 10px;min-height:46px;width:100%
 }
 .projection strong,.inspection h3{display:flex;align-items:center;gap:7px;color:var(--navy);font-size:20px}
 .projection .ic,.inspection .ic{width:23px;height:23px}
-.projection em{grid-column:span 2;font:650 12px/1.25 DM,sans-serif;margin-top:3px;color:var(--dim);padding-left:30px}
+.projection em{grid-area:1/2;font:650 12px/1.25 DM,sans-serif;color:var(--dim);text-align:right}
+.projection>span{grid-column:3}
+.projection.locked{border:1px dashed #b98349;background:#d5ad7426;box-shadow:none}
+.projection.locked em,.projection.lost em{grid-column:2/4}
+button.projection.locked{border:1px solid #407451;background:#e3edc780}
+button.projection.locked em{color:var(--green)}
+button.projection.locked em span{margin-left:10px;font-size:15px;color:var(--dim)}
 .projection.new{border-color:#407451;background:linear-gradient(#f5f8da,#d9e5bc)}
 .projection.new strong,.projection.new em,.projection.new span{color:var(--green)}
 .projection.changed{border-color:var(--blue);background:linear-gradient(#f6f4e8,#deebed)}
@@ -44,7 +50,6 @@ main.army-view{display:flex;width:min(96%,1090px)}
 .projection.lost{border:1px dashed #b16e4b;box-shadow:none;background:#ba371709}
 .projection.lost strong,.projection.lost em{color:var(--red)}
 .projection.lost strong{text-decoration:line-through}
-.projection.lost em{grid-column:2;padding:0}
 .outlook small:not(:first-child),.unchanged{border-top:1px solid var(--rule);padding-top:11px}
 .unchanged,.inspection p{font-size:15px;color:var(--dim);margin:7px 0 12px}
 .recovery{grid-area:resting;border-top:1px solid var(--rule);padding-top:10px}
@@ -55,7 +60,7 @@ main.army-view{display:flex;width:min(96%,1090px)}
 .resting-units b{font:bold 15px var(--serif)}
 .resting-units span:last-child{font-weight:650;font-size:12px}
 .reform-actions{grid-area:actions;display:flex;gap:10px;padding-top:10px;border-top:1px solid var(--rule)}
-.reform-actions .primary{flex:1}
+.reform-actions [data-act=confirm],.reform-actions .primary{flex:1}
 .reform-actions .secondary{padding-inline:12px;font-size:17px}
 
 
@@ -100,6 +105,11 @@ main.army-view{display:flex;width:min(96%,1090px)}
   content:attr(data-effect);position:absolute;bottom:2px;padding:1px 4px;border-radius:2px;
   color:#fff3d1;background:var(--blue);font:750 11px/1.2 DM,sans-serif;pointer-events:none
 }
+.files:not(.choosing) .position[data-unlocks]::before{
+  content:attr(data-unlocks);position:absolute;bottom:2px;padding:0 4px;border-radius:2px;
+  color:var(--green);background:#e3edc7;border:1px solid #407451;font:750 11px/1.2 DM,sans-serif;pointer-events:none
+}
+.files:not(.choosing) .position[data-unlocks]>*{transform:translateY(-8px)}
 .position[data-effect^="+"]::before{background:var(--green)}
 .position[data-effect^="−"]::before{background:var(--red)}
 .position[data-effect]>*{transform:translateY(-8px)}
@@ -145,15 +155,17 @@ main.army-view{display:flex;width:min(96%,1090px)}
  .hand small{font-size:10px;letter-spacing:.07em}
  .next-enemy{font-size:15px;min-height:29px}
  .projections{display:flex;gap:4px;margin:0}
- .projection{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;flex:1;min-width:0;
-  padding:3px 1px;height:65px;text-align:center;font-size:12px}
+ .projection{width:auto;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;flex:1;min-width:0;
+  padding:3px 1px;height:65px;text-align:center;font-size:11px}
  .projection strong,.inspection h3{font-size:16px;gap:4px}
  .projection .ic,.inspection .ic{width:18px;height:18px}
  .projection em{font-size:10px;padding:0;margin:0}
- .projections:has(>:nth-child(4)) strong{font-size:14px}
- .projections:has(>:nth-child(4)) .ic{display:none}
- .projections:has(>:nth-child(4)) .projection{font-size:11px}
- .projections:has(>:nth-child(4)) em{font-size:9px}
+ .projection strong{font-size:14px}
+ .projection .ic{display:none}
+ button.projection.locked em span{display:block;margin:0;font-size:inherit}
+ .projection em{text-align:center;font-size:9.5px;line-height:1.15}
+ .files:not(.choosing) .position[data-unlocks]::before{font-size:10px}
+ .files:not(.choosing) .position[data-unlocks] .figures{--height:clamp(26px,4dvh,36px)}
  .position[data-effect]::before{font-size:10px}
  .position[data-effect] .figures{--height:clamp(26px,4dvh,36px)}
  .unchanged,.inspection p{font-size:12px;margin:4px 0;border:0;padding:0}
@@ -180,10 +192,10 @@ main.army-view{display:flex;width:min(96%,1090px)}
  .rank{gap:2px}
  .position .ordinal{position:absolute;left:3px;top:3px;font-size:10px}
  .position.moved::after{font-size:10px}
- .position[data-effect] .ordinal{transform:none}
- .position[data-effect] .figures{--height:21px}
+ .position[data-effect] .ordinal,.files:not(.choosing) .position[data-unlocks] .ordinal{transform:none}
+ .position[data-effect] .figures,.files:not(.choosing) .position[data-unlocks] .figures{--height:21px}
  .gap[data-effect] .ic{height:19px}
- .position[data-effect]::before{font-size:9px;bottom:1px}
+ .position[data-effect]::before,.files:not(.choosing) .position[data-unlocks]::before{font-size:9px;bottom:1px}
  .position[data-effect]>*{transform:translateY(-7px)}
  .figures{--height:29px}
  .projection{height:58px;min-height:58px;gap:2px}
@@ -194,12 +206,11 @@ main.army-view{display:flex;width:min(96%,1090px)}
  .reform-actions .secondary{font-size:14px;padding-inline:7px;gap:3px}
  #orders.reform{gap:4px;padding-inline:8px}
  .position,.gap b{font-size:12px}
- .reform-title span,.projection{font-size:11px}
+ .reform-title span{font-size:11px}.projection{font-size:10px}
  .figures{--height:26px}
- .projection strong,.receipt strong{font-size:14px}
+ .receipt strong{font-size:14px}.projection strong{font-size:13px}
  .hand small{font-size:9px;letter-spacing:.02em}
  .next-enemy{font-size:14px}
- .projection .ic{display:none}
  .recovery>div:first-child{font-size:10px}
  .resting-units b{font-size:12px}
 }

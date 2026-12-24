@@ -26,6 +26,7 @@ export function bindMovement(files,instruction,{s,route,moved,showHand,propose})
   function select(from) {
     aim(-1);
     picked=from;
+    files.classList.toggle('choosing',from>=0);
     choices=from<0 ? [] : destinations(s,route,from,moved);
     let hasGap=false, hasSwap=false;
     cells.forEach((cell,i)=>{
@@ -142,4 +143,10 @@ export function bindMovement(files,instruction,{s,route,moved,showHand,propose})
       select(-1);
     });
   });
+  // Start a suggested move exactly as if the player had tapped the regiment.
+  return from=>{
+    if (!enabled[from]) return;
+    select(from);
+    cells[from].focus({preventScroll:true});
+  };
 }
