@@ -83,14 +83,22 @@ export function bindMovement(files,instruction,{s,route,moved,showHand,propose})
     piece.addEventListener('blur',()=>{
       if (!drag && hovering===i) aim(-1);
     });
-    piece.addEventListener('click',()=>{
+    function activate() {
+      if (piece.disabled) return;
       if (i===picked) cancel();
       else if (choices[i]) propose({from:picked,to:i});
       else if (picked<0 && enabled[i]) select(i);
+    }
+    // Some browsers omit the synthesized click immediately after a drag.
+    // Finish taps on release and ignore any duplicate pointer click, while
+    // leaving keyboard and assistive activation intact.
+    let handled=false;
+    piece.addEventListener('click',event=>{
+      if (!handled || event.detail===0) activate();
     });
-    if (!enabled[i]) return;
     piece.addEventListener('pointerdown',event=>{
       if (piece.disabled || !event.isPrimary || event.button!==0 || drag) return;
+      handled=false;
       piece.setPointerCapture(event.pointerId);
       drag={piece,x:event.clientX,y:event.clientY,id:event.pointerId,started:false};
     });
@@ -99,6 +107,11 @@ export function bindMovement(files,instruction,{s,route,moved,showHand,propose})
       const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
       if (!drag.started) {
         if (Math.hypot(dx,dy)<7) return;
+        if (!enabled[i]) {
+          handled=true;
+          stop();
+          return;
+        }
         drag.started=true;
         select(i);
         instruction.textContent='Slide between positions to compare orders';
@@ -112,15 +125,16 @@ export function bindMovement(files,instruction,{s,route,moved,showHand,propose})
       const {started}=drag;
       const to=target(event.clientX,event.clientY);
       stop();
-      if (!started) return;
-      if (to>=0) propose({from:picked,to});
-      else {
-        select(-1);
-        // Suppress the click after an invalid drop, but allow the next tap.
-        const suppress=e=>e.stopImmediatePropagation();
-        piece.addEventListener('click',suppress,{capture:true,once:true});
-        setTimeout(()=>piece.removeEventListener('click',suppress,true),0);
+      if (!started) {
+        if (event.pointerType==='touch') {
+          handled=true;
+          activate();
+        }
+        return;
       }
+      handled=true;
+      if (to>=0) propose({from:picked,to});
+      else select(-1);
     });
     piece.addEventListener('lostpointercapture',event=>{
       if (drag?.id!==event.pointerId) return;
