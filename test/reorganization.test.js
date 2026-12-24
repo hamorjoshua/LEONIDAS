@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { home } from '../sim/withdrawal/model.js';
-import { fresh, enableLines, preview, reconstruct, issue, reorganize, undo, distance } from '../src/withdrawal/campaign.js';
+import { fresh, enableLines, preview, reconstruct, issue, editFormation, reorganize, undo, distance } from '../src/withdrawal/campaign.js';
 import { destinations, formationPlan } from '../src/withdrawal/formation.js';
-import { canMove, moveUnit, guardSlots } from '../src/withdrawal/lines.js';
+import { canMove, moveUnit, playMoves, guardSlots } from '../src/withdrawal/lines.js';
 
 const reinforce={from:5,to:0};
 const opening=enableLines(fresh());
@@ -122,7 +122,7 @@ test('gaps limit a defence but cannot shield reserves from a withdrawal',()=>{
   assert.deepEqual(guardSlots(p.next),[null,null,6,7]);
 });
 
-test('only one move can be recorded and undo restores the original positions',()=>{
+test('a saved single move still replays and a confirmed turn is closed',()=>{
   const done=reorganize(pending,reinforce);
   assert.deepEqual(reload(done).s,moveUnit(delay.next,reinforce));
   assert.throws(()=>reorganize(done,{from:3,to:1}));
@@ -130,6 +130,71 @@ test('only one move can be recorded and undo restores the original positions',()
     assert.throws(()=>reload(reorganize(pending,invalid)),RangeError);
   assert.deepEqual(reload(reorganize(pending,-1)).s,delay.next);
   assert.deepEqual(undo(done),opening);
+});
+
+test('a new regiment can fill a vacated position and the next hand reflects the full draft',()=>{
+  const moves=[reinforce,{from:9,to:5},{from:6,to:2}];
+  const partial=reload(editFormation(pending,moves.slice(0,2)));
+  assert.deepEqual(partial.moved,new Set([5,9]));
+  const hand=destinations(partial.s,1,6,partial.moved)[2].selected;
+  assert.equal(hand.orders.obstruct.loss,2);
+  assert.equal(hand.orders.counter.loss,0);
+  const record=editFormation(pending,moves);
+  const draft=reload(record);
+  assert.equal(draft.phase,'reform');
+  assert.equal(draft.s.turn,1);
+  assert.deepEqual(draft.s.slots,[5,null,6,3,4,9,2,7,8,null,10,11]);
+  assert.deepEqual(draft.moved,new Set([5,9,6,2]));
+  assert.deepEqual(draft.s.slots,hand.slots);
+  assert.deepEqual(draft.log.at(-1).steps,[
+    {...reinforce,unit:5,other:null},
+    {from:9,to:5,unit:9,other:null},
+    {from:6,to:2,unit:6,other:2}
+  ]);
+  assert.deepEqual(reload(editFormation(record,moves.slice(0,-1))),partial);
+  assert.deepEqual(reload(editFormation(record,[])),reload(pending));
+  const done=reorganize(record);
+  const next=reload(done);
+  assert.equal(next.phase,'order');
+  assert.deepEqual(next.s,draft.s);
+  assert.equal(next.moved.size,0);
+  assert.deepEqual(next.log.at(-1).steps,draft.log.at(-1).steps);
+  assert.deepEqual(formationPlan(next.s,1).selected,hand);
+  assert.deepEqual(undo(done),opening);
+  assert.throws(()=>editFormation(done,[]));
+});
+
+test('moved regiments cannot move again or be displaced by a swap',()=>{
+  const swap={from:2,to:6};
+  const {s,moved}=playMoves(delay.next,[reinforce,swap]);
+  for (const from of [0,2,6]) {
+    assert.ok(destinations(s,1,from,moved).every(plan=>plan===null));
+    assert.equal(destinations(s,1,4,moved)[from],null);
+    for (const illegal of [{from,to:1},{from:4,to:from}]) {
+      const moves=[reinforce,swap,illegal];
+      assert.throws(()=>reload(editFormation(pending,moves)),RangeError);
+      assert.throws(()=>reload(reorganize(pending,moves)),RangeError);
+    }
+  }
+  assert.throws(()=>playMoves(delay.next,[reinforce,{from:9,to:1}]),RangeError);
+  assert.throws(()=>playMoves(reload(opening).s,[{from:0,to:1},{from:5,to:1}]),RangeError);
+});
+
+test('all ready regiments can move and the next reorganization starts fresh',()=>{
+  const moves=[reinforce,{from:9,to:5},{from:6,to:2},{from:3,to:4},{from:7,to:11},{from:8,to:10}];
+  const draft=editFormation(pending,moves);
+  const {s,moved}=reload(draft);
+  assert.deepEqual(moved,new Set(s.column));
+  assert.equal(moved.size,10);
+  assert.deepEqual(s.recovering,[1]);
+  assert.deepEqual(s.lost,[0]);
+  const nextOrder=preview(s,1,'counter',3);
+  const next=issue(reorganize(draft),nextOrder);
+  const freshTurn=reload(next);
+  assert.equal(freshTurn.moved.size,0);
+  const guard=freshTurn.s.slots[0];
+  assert.ok(moved.has(guard));
+  assert.ok(reload(editFormation(next,[{from:0,to:1}])).moved.has(guard));
 });
 
 test('older campaigns preserve their swaps and resume an unfinished turn with gaps',()=>{

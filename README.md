@@ -6,17 +6,17 @@ Start with twelve regiments and bring as many as you can across the river. The u
 
 1. Compare the roads. Each has a distance and a limit on how many regiments each side can deploy.
 2. Respond to the enemy. Regiments fight from left to right in the first occupied line. Lost regiments are gone permanently. Committed survivors rest for one turn before returning to the back. Empty lines rotate out after combat, but gaps within a line remain. Withdrawing can expose reserves through those gaps.
-3. After each order, the map gives way to the whole army. You get one move in the same line or either neighboring line. Drag a ready regiment into a gap to fill it, or onto a second regiment to swap their positions.
+3. After each order, the map gives way to the whole army. Move as many ready regiments as you like, **once each**. Stay within the same line or move to either neighboring line. Fill a gap or swap positions with another regiment. A swap uses both regiments’ moves. A check mark shows who has already moved.
 
-Watch **Next orders** as you drag. The hand shows the available orders, losses and miles at the largest legal commitment. New orders appear in green, changed costs show the previous price, and crossed-out orders would become unavailable. You can also tap a regiment and then tap different destinations to compare them. Only the final move you confirm counts. Choose **Reset** to pick another regiment or **Keep formation** to pass.
+Watch **Next orders** as you drag. The hand shows available orders, losses and miles at the largest legal commitment. New orders appear in green, changed costs show the previous price, and crossed-out orders would become unavailable. You can also tap a regiment and then its destination. **Undo move** reverses the latest move or swap. **Reset** clears the whole draft. Choose **Confirm** when ready, or **Keep formation** to pass.
 
-On the opening ridge, issue **Delay** with two regiments. Drag the 6th Grenadiers over the 3rd Infantry. **Counter** appears with one loss. Slide over either gap in Line I and **Counter** now costs zero losses because the infantry can fight alongside the grenadiers.
+On the opening ridge, issue **Delay** with two regiments. Drag the 6th Grenadiers over the 3rd Infantry. **Counter** appears with one loss. Slide over either gap in Line I and **Counter** now costs zero losses because the infantry can fight alongside the grenadiers. Drop the 6th there, then move the 10th Pioneers up from Line III to fill the gap the 6th left in Line II.
 
 For a full line, try **Defend** with four on the opening ridge. Swap the 5th Pioneers with the 6th Grenadiers to unlock **Obstruct**, or with the 9th Cavalry in Line II to unlock **Delay**.
 
-Open **Army** during a turn to inspect the rear guard, reserves and resting regiments. **Back to orders** keeps your current selection. During reorganization, **Map** shows the route without clearing your proposed move.
+Open **Army** during a turn to inspect the rear guard, reserves and resting regiments. **Back to orders** keeps your current selection. During reorganization, **Map** shows the route without clearing your proposed formation.
 
-The game saves each turn on this device. **Undo** takes back the latest order and its move. **Campaign** lets you restart or try another map.
+The game saves your progress on this device, including unfinished formations. **Undo** reverses the latest draft move while you're reorganizing. With no draft moves left, it takes back the latest order and its reorganization. **Campaign** lets you restart or try another map.
 
 ## Previous campaign
 

@@ -27,19 +27,37 @@ export function guardSlots(s) {
   return group(s.slots,firstLine(s));
 }
 
-export function canMove(slots,from,to) {
+export function canMove(slots,from,to,moved) {
   return Number.isInteger(from) && Number.isInteger(to) && from!==to &&
-    slots[from]!=null && to>=0 && to<slots.length && Math.abs(rank(from)-rank(to))<=1;
+    slots[from]!=null && to>=0 && to<slots.length && Math.abs(rank(from)-rank(to))<=1 &&
+    !moved?.has(slots[from]) && !moved?.has(slots[to]);
 }
 
-export function moveUnit(s,move) {
+export function moveUnit(s,move,moved) {
   if (move===null) return s;
   const {from,to}=move;
-  if (!canMove(s.slots,from,to)) throw RangeError('Choose another position at most one line away');
+  if (!canMove(s.slots,from,to,moved)) throw RangeError('Each regiment can move once, up to one line away');
   const slots=s.slots.slice();
   // A gap moves back to the source just like a second regiment would.
   [slots[from],slots[to]]=[slots[to],slots[from]];
   return arrange(s,slots);
+}
+
+// Track regiment IDs, never positions. A gap left by one move may be
+// filled by the next. A swap spends both regiments' moves.
+export function playMoves(s,moves) {
+  const moved=new Set(), steps=[];
+  for (const move of moves) {
+    if (!move) throw RangeError('Invalid formation move');
+    const next=moveUnit(s,move,moved);
+    const {from,to}=move;
+    const unit=s.slots[from], other=s.slots[to];
+    moved.add(unit);
+    if (other!==null) moved.add(other);
+    steps.push({from,to,unit,other});
+    s=next;
+  }
+  return {s,moved,steps};
 }
 
 export function rotate(s,after) {

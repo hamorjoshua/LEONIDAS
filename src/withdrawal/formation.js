@@ -27,16 +27,19 @@ function compare(base,selected) {
   return { base,selected,differences };
 }
 
-export function formationPlan(s,route,move=null) {
-  const base=forecast(s,route);
-  return compare(base,move===null ? base : forecast(moveUnit(s,move),route));
+export function compareFormations(before,after,route) {
+  const base=forecast(before,route);
+  return compare(base,before===after ? base : forecast(after,route));
 }
 
-// Each possible drop replaces the proposal. Never chain moves or advance
-// the campaign while the player is comparing the same regiment's options.
-export function destinations(s,route,from) {
+export function formationPlan(s,route,move=null) {
+  return compareFormations(s,moveUnit(s,move),route);
+}
+
+// Compare each possible drop to the current draft, including prior moves.
+export function destinations(s,route,from,moved) {
   const base=forecast(s,route);
-  return s.slots.map((_,to)=>canMove(s.slots,from,to)
+  return s.slots.map((_,to)=>canMove(s.slots,from,to,moved)
     ? compare(base,forecast(moveUnit(s,{from,to}),route))
     : null);
 }

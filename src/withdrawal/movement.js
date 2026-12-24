@@ -10,15 +10,13 @@ function effect(plan) {
   return (change==='new'?'+ ':change==='lost'?'− ':'')+actions[op];
 }
 
-export function bindMovement(files,instruction,{s,route,move,showHand,propose}) {
+export function bindMovement(files,instruction,{s,route,moved,showHand,propose}) {
   const cells=[...files.querySelectorAll('.position')];
+  const enabled=cells.map(cell=>!cell.disabled);
   const prompt=instruction.textContent;
   let picked=-1, choices=[], hovering=-1, drag=null;
-  // The regiment can be picked up again after a drop. Its range and all
-  // subsequent comparisons still start at its original location.
-  const current=()=>move?.to ?? picked;
   function aim(i) {
-    const to=choices[i] && i!==current() ? i : -1;
+    const to=choices[i] ? i : -1;
     if (to===hovering) return;
     cells[hovering]?.classList.remove('destination');
     hovering=to;
@@ -28,22 +26,20 @@ export function bindMovement(files,instruction,{s,route,move,showHand,propose}) 
   function select(from) {
     aim(-1);
     picked=from;
-    choices=from<0 ? [] : destinations(s,route,from);
+    choices=from<0 ? [] : destinations(s,route,from,moved);
     let hasGap=false, hasSwap=false;
     cells.forEach((cell,i)=>{
-      const allowed=!!choices[i] && i!==current();
+      const allowed=!!choices[i];
       const gap=cell.classList.contains('gap');
-      cell.disabled=from<0 ? gap : !allowed && i!==current();
+      cell.disabled=from<0 ? !enabled[i] : !allowed && i!==from;
       cell.classList.toggle('reachable',allowed);
-      if (!gap) cell.setAttribute('aria-pressed',String(i===current()));
-      else if (!cell.classList.contains('vacated')) cell.querySelector('b').textContent=allowed?'Move here':'Gap';
+      if (enabled[i]) cell.setAttribute('aria-pressed',String(i===from));
+      if (gap) cell.querySelector('b').textContent=allowed?'Move here':'Gap';
       if (allowed) {
         hasGap ||= gap;
         hasSwap ||= !gap;
-        const unit=cells[current()].dataset.unit;
-        // The badges compare against the original line, so hide them once
-        // the proposed move is on the board.
-        const hint=!move && effect(choices[i]);
+        const unit=cells[from].dataset.unit;
+        const hint=effect(choices[i]);
         if (hint) cell.dataset.effect=hint;
         else delete cell.dataset.effect;
         cell.setAttribute('aria-description',gap?`Move the ${unit} here`:`Swap with the ${unit}`);
@@ -52,13 +48,13 @@ export function bindMovement(files,instruction,{s,route,move,showHand,propose}) 
         cell.removeAttribute('aria-description');
       }
     });
-    instruction.textContent=move || from<0 ? prompt : hasGap && hasSwap ? 'Tap a regiment to swap or a gap to move' :
+    instruction.textContent=from<0 ? prompt : hasGap && hasSwap ? 'Tap a regiment to swap or a gap to move' :
       hasSwap ? 'Tap another regiment to swap places' : 'Tap a highlighted gap to move';
   }
   function target(x,y) {
     const cell=document.elementFromPoint(x,y)?.closest('.position');
     const to=cells.indexOf(cell);
-    return choices[to] && to!==current() ? to : -1;
+    return choices[to] ? to : -1;
   }
   function stop() {
     const {piece}=drag;
@@ -69,15 +65,14 @@ export function bindMovement(files,instruction,{s,route,move,showHand,propose}) 
   }
   function cancel() {
     if (drag) stop();
-    if (move) propose(null);
-    else select(-1);
+    select(-1);
   }
   files.addEventListener('keydown',event=>{
     if (event.key==='Escape') cancel();
   });
   cells.forEach((piece,i)=>{
     piece.addEventListener('pointerenter',event=>{
-      if (!move && !drag && event.pointerType!=='touch') aim(i);
+      if (!drag && event.pointerType!=='touch') aim(i);
     });
     piece.addEventListener('pointerleave',()=>{
       if (!drag && hovering===i) aim(-1);
@@ -89,11 +84,11 @@ export function bindMovement(files,instruction,{s,route,move,showHand,propose}) 
       if (!drag && hovering===i) aim(-1);
     });
     piece.addEventListener('click',()=>{
-      if (i===current()) cancel();
+      if (i===picked) cancel();
       else if (choices[i]) propose({from:picked,to:i});
-      else if (picked<0 && s.slots[i]!==null) select(i);
+      else if (picked<0 && enabled[i]) select(i);
     });
-    if (piece.classList.contains('gap') || (move && i!==move.to)) return;
+    if (!enabled[i]) return;
     piece.addEventListener('pointerdown',event=>{
       if (piece.disabled || !event.isPrimary || event.button!==0 || drag) return;
       piece.setPointerCapture(event.pointerId);
@@ -105,7 +100,7 @@ export function bindMovement(files,instruction,{s,route,move,showHand,propose}) 
       if (!drag.started) {
         if (Math.hypot(dx,dy)<7) return;
         drag.started=true;
-        if (!move) select(i);
+        select(i);
         instruction.textContent='Slide between positions to compare orders';
         piece.classList.add('lifted');
       }
@@ -120,8 +115,7 @@ export function bindMovement(files,instruction,{s,route,move,showHand,propose}) 
       if (!started) return;
       if (to>=0) propose({from:picked,to});
       else {
-        if (!move) select(-1);
-        else instruction.textContent=prompt;
+        select(-1);
         // Suppress the click after an invalid drop, but allow the next tap.
         const suppress=e=>e.stopImmediatePropagation();
         piece.addEventListener('click',suppress,{capture:true,once:true});
@@ -131,9 +125,7 @@ export function bindMovement(files,instruction,{s,route,move,showHand,propose}) 
     piece.addEventListener('lostpointercapture',event=>{
       if (drag?.id!==event.pointerId) return;
       stop();
-      if (!move) select(-1);
-      else instruction.textContent=prompt;
+      select(-1);
     });
   });
-  if (move) select(move.from);
 }

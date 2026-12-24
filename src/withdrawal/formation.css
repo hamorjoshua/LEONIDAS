@@ -56,7 +56,7 @@ main.army-view{display:flex;width:min(96%,1090px)}
 .resting-units span:last-child{font-weight:650;font-size:12px}
 .reform-actions{grid-area:actions;display:flex;gap:10px;padding-top:10px;border-top:1px solid var(--rule)}
 .reform-actions .primary{flex:1}
-.reform-actions .secondary{width:34%;font-size:17px}
+.reform-actions .secondary{padding-inline:12px;font-size:17px}
 
 
 .files{grid-area:column;display:grid;grid-template-rows:repeat(3,minmax(112px,1fr));gap:12px;min-width:0}
@@ -73,9 +73,15 @@ main.army-view{display:flex;width:min(96%,1090px)}
 }
 .position>*{pointer-events:none}
 .position.occupied[aria-pressed]{cursor:grab;touch-action:none}
-.position.occupied[aria-pressed]:disabled:not(.arrived){cursor:default;background:#edd9b8;box-shadow:none;opacity:.65}
-.position.arrived:disabled{cursor:default}
-.files:has(.arrived) .occupied.reachable{cursor:pointer;touch-action:manipulation}
+.reform:has(.hand) .position.occupied:disabled:not(.moved){
+  cursor:default;background:#edd9b8;box-shadow:none;opacity:.65
+}
+.position.moved{color:#173e34;background:linear-gradient(#e3e8d1,#c7d5b5);border-color:#456951;box-shadow:none}
+.position.moved::after{
+  content:'✓';position:absolute;top:2px;right:2px;pointer-events:none;
+  color:#fff9d7;background:var(--green);border-radius:50%;width:1.25em;
+  font:800 13px/1.25 DM,sans-serif;text-align:center
+}
 .position .ordinal{font-weight:bold;align-self:stretch;font-size:.86em;line-height:1}
 .position b{font-weight:bold}
 .figures{display:flex;align-items:center;justify-content:center;--height:clamp(37px,4.5vw,54px)}
@@ -98,9 +104,8 @@ main.army-view{display:flex;width:min(96%,1090px)}
 .position[data-effect^="−"]::before{background:var(--red)}
 .position[data-effect]>*{transform:translateY(-8px)}
 .position.destination{background:#b5da99;border-color:#0b482a;box-shadow:inset 0 0 0 2px #0b482a;outline:2px solid var(--green)}
-.position.arrived,.position[aria-pressed=true]{background:var(--bar);color:#ffebbd;border-color:#986320;box-shadow:inset 0 0 0 2px #f2b658}
+.position[aria-pressed=true]{background:var(--bar);color:#ffebbd;border-color:#986320;box-shadow:inset 0 0 0 2px #f2b658}
 .position.lifted{pointer-events:none;cursor:grabbing;opacity:.96;z-index:5;box-shadow:0 6px 16px #2f150877}
-.gap.vacated{border-color:var(--blue);color:var(--blue)}
 .next-enemy span{display:flex;gap:3px;align-items:center}
 @media(max-width:1020px) and (min-width:851px){
  .position{font-size:14px}
@@ -162,8 +167,8 @@ main.army-view{display:flex;width:min(96%,1090px)}
  .resting-units b{font-size:13px;display:block}
  .recovery:has(.resting-units>div:nth-child(4)) .resting-units .mini{display:none}
  .recovery:has(.resting-units>div:nth-child(4)) span:last-child{text-align:center}
- .reform-actions{padding-top:6px}
- .reform-actions .secondary{font-size:16px}
+ .reform-actions{padding-top:6px;gap:7px}
+ .reform-actions .secondary{font-size:16px;padding-inline:10px}
 }
 @media(max-width:850px) and (max-height:770px){
  #orders.reform{padding:8px 11px;gap:5px}
@@ -174,6 +179,7 @@ main.army-view{display:flex;width:min(96%,1090px)}
  .rank small{padding:3px 7px}
  .rank{gap:2px}
  .position .ordinal{position:absolute;left:3px;top:3px;font-size:10px}
+ .position.moved::after{font-size:10px}
  .position[data-effect] .ordinal{transform:none}
  .position[data-effect] .figures{--height:21px}
  .gap[data-effect] .ic{height:19px}
@@ -185,6 +191,7 @@ main.army-view{display:flex;width:min(96%,1090px)}
  .reform-actions{padding-top:4px}
 }
 @media(max-width:374px){
+ .reform-actions .secondary{font-size:14px;padding-inline:7px;gap:3px}
  #orders.reform{gap:4px;padding-inline:8px}
  .position,.gap b{font-size:12px}
  .reform-title span,.projection{font-size:11px}

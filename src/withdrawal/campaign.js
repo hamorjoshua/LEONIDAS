@@ -1,6 +1,6 @@
 import { scenario, start, responses, resolve, finished, swap } from '../../sim/withdrawal/model.js';
 import { enemy } from '../../sim/withdrawal/play.js';
-import { deploy, guardSlots, moveUnit, rotate } from './lines.js';
+import { deploy, guardSlots, playMoves, rotate } from './lines.js';
 
 export const rules = { opportunity: true };
 export const starter = 80;
@@ -68,12 +68,13 @@ export function enableLines(record) {
   return { ...record, linesFrom:record.linesFrom ?? (record.entries.length - Number(pending)) };
 }
 
-// Save commands only. Check their legality again on reload, including the
-// optional move. Keep the old 'swap' key for saves with numeric swaps.
+// A null swap leaves reorganization open. Replay its draft or the confirmed
+// moves, including older saves with a single move or a numeric queue swap.
 export function reconstruct(record) {
   const { seed, entries } = record;
   const map = scenario(seed);
   let s = start(map), pending = false;
+  let moved=new Set();
   if (record.linesFrom===0) s=deploy(s);
   const routes = [], log = [];
   if (!Array.isArray(entries) || entries.length > 24) throw Error('Invalid journal');
@@ -82,14 +83,21 @@ export function reconstruct(record) {
     const p = preview(s,e.route,e.op,e.commit);
     if (p.a.op !== e.op || p.a.commit !== e.commit) throw Error('Invalid order');
     routes[s.leg] = e.route;
-    log.push({ ...p, before:s, exchange:e.swap });
+    const turn={ ...p, before:s, exchange:e.swap, steps:[] };
+    log.push(turn);
     s = p.next;
     pending = e.swap === null;
     if (finished(s) && e.swap !== -1) throw Error('Retreat is over');
-    if (!pending && e.swap!==-1) s=s.slots ? moveUnit(s,e.swap) : swap(s,e.swap);
+    if (s.slots && e.swap!==-1) {
+      const moves=pending ? e.draft ?? [] : e.swap;
+      const result=playMoves(s,Array.isArray(moves) ? moves : [moves]);
+      s=result.s;
+      turn.steps=result.steps;
+      if (pending) moved=result.moved;
+    } else if (!pending && e.swap!==-1) s=swap(s,e.swap);
     if (s.turn===record.linesFrom) s=deploy(s);
   }
-  return { s, map, routes, log, phase: finished(s) ? 'end' : pending ? 'reform' : 'order' };
+  return { s, map, routes, log, moved, phase: finished(s) ? 'end' : pending ? 'reform' : 'order' };
 }
 
 export function issue(record, p) {
@@ -97,10 +105,18 @@ export function issue(record, p) {
   return { ...record, entries: record.entries.concat(e) };
 }
 
+export function editFormation(record,moves) {
+  const last = record.entries.at(-1);
+  if (last?.swap!==null || record.linesFrom===undefined || !Array.isArray(moves))
+    throw Error('No formation to edit');
+  return { ...record, entries:record.entries.slice(0,-1).concat({...last,draft:moves}) };
+}
+
 export function reorganize(record, move) {
   const last = record.entries.at(-1);
   if (last?.swap !== null) throw Error('No swap due');
-  return { ...record, entries: record.entries.slice(0,-1).concat({ ...last, swap:move }) };
+  const {draft,...order}=last;
+  return { ...record, entries:record.entries.slice(0,-1).concat({...order,swap:move ?? draft ?? -1}) };
 }
 
 export function undo(record) {
