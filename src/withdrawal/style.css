@@ -96,8 +96,6 @@ button[aria-pressed=true]:is(.choices *,.commit *){background:var(--bar);color:#
 .intent,.section-title,.send,.spine,.tomorrow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%}
 .intent{text-align:left}
 .intent h2{margin-top:4px;font-size:clamp(22px,2vw,29px)}
-.seal{display:grid;place-items:center;width:54px;aspect-ratio:1;flex-shrink:0;background:radial-gradient(ellipse,#ffedc4,#daaa6c);box-shadow:inset 0 0 0 2px #fff0bc,0 1px 3px #411c0d77;border:1px solid #9d491d;border-radius:50%}
-.seal .mini{width:48px}
 .attack{color:var(--red);font:bold 17px var(--serif);display:flex;align-items:center;gap:5px;margin-left:auto;white-space:nowrap}
 .attack b{font-size:26px}
 .attack .ic{width:16px}
@@ -117,8 +115,7 @@ button[aria-pressed=true]:is(.choices *,.commit *){background:var(--bar);color:#
 .commit span{margin-right:4px}
 .guard{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:9px 0 4px}
 .guard button,.empty{background:radial-gradient(ellipse at center top,#fff8e4,#f3dbb3 67%,#e7ba85);box-shadow:inset 0 0 0 1px #fff8dd,0 2px 3px #38130b33;border:1px solid #b47a34;position:relative;flex-direction:column;gap:0;padding-top:2px;min-width:0}
-.number{font:bold 12px/1 var(--serif);position:absolute;top:5px;left:5px;z-index:1}
-.guard .mini{width:clamp(50px,7.4vh,76px)}
+.number{font:600 13px/1 DM,sans-serif;color:var(--dim);padding-top:7px}
 .guard b{font:bold 16px/1.2 var(--serif);margin-bottom:4px}
 .status{display:block;width:100%;font-size:12px;letter-spacing:.07em;text-transform:uppercase;line-height:2;font-weight:800;background:#1e513e;color:#ffefd7}
 .Lost{background:#941f14}
@@ -164,7 +161,7 @@ dialog::backdrop{background:#07152ac9}
  #orders{padding:13px 17px;gap:6px}
  .decision,.formation,.send{padding-top:7px}
  .choices{margin:4px 0 8px}.choices button{min-height:59px;padding:6px 0}
- .guard{margin:6px 0 2px}.guard .mini{width:50px}
+ .guard{margin:6px 0 2px}
  .primary,.secondary{min-height:48px}
  #tools button{height:43px}
 }
@@ -198,7 +195,6 @@ dialog::backdrop{background:#07152ac9}
  .fork strong{font-size:17px}
  .fork em{font-size:11px}
  .aim{font-size:13px}
- .seal{width:41px}.seal .mini{width:37px}
  h2,.intent h2{font-size:21px;margin-top:1px}
  .attack{font-size:15px;gap:3px}.attack b{font-size:21px}
  h3{font-size:18px}small{font-size:10px}
@@ -214,8 +210,6 @@ dialog::backdrop{background:#07152ac9}
  .commit{min-height:32px;font-size:13px;gap:5px}
  .commit button{height:33px;min-width:37px;font-size:17px}
  .guard{gap:5px;margin:7px 0 4px}
- .guard .mini{width:47px}
- .number{left:3px;top:4px;font-size:11px}
  .guard b{font-size:clamp(12px,3.5vw,16px);margin-bottom:2px}
  .status{font-size:10px}
  .forecast{gap:13px}.forecast b{font-size:18px}.forecast small{font-size:9px}
@@ -229,7 +223,6 @@ dialog::backdrop{background:#07152ac9}
 @media(max-width:850px) and (max-height:800px){
  .bar{height:52px}.board{min-height:205px}
  #orders{padding:8px 12px 10px;gap:5px}
- .guard .mini{width:41px}
  .guard{margin:4px 0 2px}
  .choices button{min-height:49px;padding:4px 0}
  .decision,.formation,.send{padding-top:4px}
@@ -240,22 +233,18 @@ dialog::backdrop{background:#07152ac9}
  .bar{grid-template-columns:1fr 1.35fr 1.1fr}
  .counter small{font-size:7.5px}
  #orders{padding-inline:9px}
- .seal{display:none}
  .crossroads .fork button{font-size:10.5px}
  .fork em{font-size:10px}
  .choices .ic{width:15px;height:15px}
  .choices strong{font-size:15px}
  .forecast{gap:8px}.forecast small{font-size:8px}
  .primary{font-size:17px}
- .number{font-size:10px}
 }
 
 
 @media(max-width:850px) and (max-height:750px){
  .bar{height:48px}
  #orders.order{gap:3px}
- .seal{width:35px}.seal .mini{width:32px}
- .guard .mini{width:37px}
  .section-title button:not(.commit button),.tomorrow{min-height:23px}
  .choices{margin:2px 0 5px}
  .primary,.secondary{min-height:42px}
@@ -272,7 +261,6 @@ dialog::backdrop{background:#07152ac9}
 
 .Reserve{background:#635949}
 .guard button:has(.Reserve){background:#ddc9a8;color:#5e5341}
-.guard button:has(.Reserve) .mini{filter:grayscale(.65);opacity:.75}
 
 /* All five orders keep their places. Locked ones explain what they need. */
 .choices{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}

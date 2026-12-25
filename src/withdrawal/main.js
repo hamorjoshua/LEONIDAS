@@ -131,11 +131,11 @@ function hint({a,f,next}) {
 function guard({f,a,next}) {
   if (!f.capacity) return `<div class="empty">No guard available · ${next.lost.length-game.s.lost.length} at risk</div>`;
   return `<div class="guard">${guardSlots(game.s).map(id=>{
-    if (id===null) return `<button class="guard-gap" data-act="army">${ico('plus')} Gap</button>`;
+    if (id===null) return `<button class="guard-gap" data-act="army">Gap</button>`;
     const i=game.line.indexOf(id);
     const status = i<a.loss ? 'Lost' : home(next) ? 'Safe' : i>=f.capacity ? 'Reserve' : i<a.commit ? 'Rest' : 'Ready';
     return `<button data-act="army" aria-label="${name(game.map,id)}, ${status}. View army">
-      <span class="number">${ordinal(id)}</span>${tile(id)}
+      <span class="number">${ordinal(id)}</span>
       <b>${names[game.map.arms[id]]}</b><span class="status ${status}">${status}</span></button>`;
   }).join('')}</div>`;
 }
@@ -170,11 +170,9 @@ function orders({s,p}) {
     return `<button data-act="order" data-id="${op}" ${pressed(x===p)}>
       ${title}<span>${cost(x.a.loss,x.gain)}</span>${consequence(x.next)}</button>`;
   }).join('');
-  const leaders = f.front.slice(0,1).map(u=>miniature(foe[u.arm])).join('');
   const note = !f.pressure && f.posture==='press' ? 'The road is clear. Withdraw without losses.' :
     f.posture==='press' && s.massing ? 'A fresh enemy line returns.' : effect[f.posture];
   return `<button class="intent" data-act="enemy">
-      <span class="seal">${leaders || ico('delay')}</span>
       <span><small>${turn(s)} · ${ground[f.road.type]}</small><h2>${!f.pressure && f.posture==='press'?'No contact':intent[f.posture]}</h2></span>
       <span class="attack"><b>${f.pressure}</b> Attack ${ico('chevron-right')}</span>
     </button>
