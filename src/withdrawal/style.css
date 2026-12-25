@@ -263,7 +263,7 @@ dialog::backdrop{background:#07152ac9}
 /* All five orders keep their places. Locked ones explain what they need. */
 .choices{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .choices button{justify-content:flex-start;gap:3px;padding:7px 0 0;line-height:1.2;text-align:center}
-.choices button{position:relative;padding-top:30px}
+.choices button{position:relative;padding-top:30px;min-height:0}
 .choices button>*{padding-inline:2px}
 .choices .corner{position:absolute;top:0;min-width:25px;padding:0 6px;font:bold 16px/24px var(--serif);color:#fff6e0}
 .toll{left:0;background:#a3210f;border-radius:2px 0 10px 0}
@@ -279,7 +279,9 @@ dialog::backdrop{background:#07152ac9}
 [aria-pressed=true] .then{background:#ffffff14;border-color:#eab45e80}
 [aria-pressed=true] .then.home{color:#c4ecbd}
 [aria-pressed=true] .then.lost{background:var(--red)}
-.choices .locked{padding-bottom:6px;background:#d5ad7426;border:1px dashed #b98349;box-shadow:none;color:var(--dim);font-size:12px}
+.choices button.locked{padding-block:4px;justify-content:center;gap:1px}
+.choices .locked strong{margin-bottom:0}
+.choices .locked{background:#d5ad7426;border:1px dashed #b98349;box-shadow:none;color:var(--dim);font-size:12px}
 .locked strong{color:var(--dim)}
 .locked .ic{filter:grayscale(1);opacity:.55}
 .hint b{color:var(--navy)}
@@ -297,7 +299,7 @@ dialog::backdrop{background:#07152ac9}
  /* The orders matter more than the scenery when space is short. */
  .board{min-height:164px}
  .choices{gap:4px}
- .choices button{padding-top:25px}
+ .choices button{padding-top:24px}
  .choices .corner{min-width:22px;font-size:14px;line-height:21px}
  .choices strong{font-size:14px}
  .then{padding-block:3px;font-size:10px;letter-spacing:-.01em}
