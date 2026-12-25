@@ -107,7 +107,7 @@ button[aria-pressed=true]:is(.choices *,.commit *){background:var(--bar);color:#
 .choices{display:flex;gap:8px;margin:7px 0 10px}
 .choices button{flex-direction:column;gap:5px;min-height:68px}
 .choices strong{display:flex;align-items:center;gap:5px;font-size:19px;white-space:nowrap}
-.choices .ic{width:23px;height:23px}
+
 .hint{color:#42321f;font-size:14px;font-weight:550}
 .hint,.note{line-height:1.25}
 .commit{display:flex;align-items:center;gap:6px;color:var(--dim);font-size:14px;font-weight:600;min-height:36px}
@@ -205,7 +205,6 @@ dialog::backdrop{background:#07152ac9}
  .choices{gap:5px;margin:4px 0 7px}
  .choices button{min-height:54px;font-size:12px;padding:5px 0;gap:3px}
  .choices strong{font-size:17px;gap:4px}
- .choices .ic{width:19px;height:19px}
  .hint{font-size:12px}
  .commit{min-height:32px;font-size:13px;gap:5px}
  .commit button{height:33px;min-width:37px;font-size:17px}
@@ -235,7 +234,6 @@ dialog::backdrop{background:#07152ac9}
  #orders{padding-inline:9px}
  .crossroads .fork button{font-size:10.5px}
  .fork em{font-size:10px}
- .choices .ic{width:15px;height:15px}
  .choices strong{font-size:15px}
  .forecast{gap:8px}.forecast small{font-size:8px}
  .primary{font-size:17px}
@@ -265,8 +263,16 @@ dialog::backdrop{background:#07152ac9}
 /* All five orders keep their places. Locked ones explain what they need. */
 .choices{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .choices button{justify-content:flex-start;gap:3px;padding:7px 0 0;line-height:1.2;text-align:center}
+.choices button{position:relative;padding-top:30px}
 .choices button>*{padding-inline:2px}
-.choices strong{flex-direction:column;font-size:17px;gap:1px}
+.choices .corner{position:absolute;top:0;min-width:25px;padding:0 6px;font:bold 16px/24px var(--serif);color:#fff6e0}
+.toll{left:0;background:#a3210f;border-radius:2px 0 10px 0}
+.gain{right:0;background:#2a6b43;border-radius:0 2px 0 10px}
+/* Leave the gold frame of the chosen card unbroken. */
+.choices [aria-pressed=true] .corner{top:2px}
+[aria-pressed=true] .toll{left:2px}
+[aria-pressed=true] .gain{right:2px}
+.choices strong{font-size:17px;justify-content:center;margin-bottom:4px}
 .then{margin-top:auto;width:100%;padding-block:4px;font-size:12px;border-top:1px solid #ae722d66;background:#b0803021}
 .then>span{display:block}
 .then b{color:var(--red);font-size:15px;line-height:1}
@@ -294,9 +300,9 @@ dialog::backdrop{background:#07152ac9}
  /* The orders matter more than the scenery when space is short. */
  .board{min-height:164px}
  .choices{gap:4px}
- .choices button{padding-top:5px}
+ .choices button{padding-top:25px}
+ .choices .corner{min-width:22px;font-size:14px;line-height:21px}
  .choices strong{font-size:14px}
- .choices .ic{width:18px;height:18px}
  .then{padding-block:3px;font-size:10px;letter-spacing:-.01em}
  .then b{font-size:13px}
  .next-line{gap:5px;font-size:10px}

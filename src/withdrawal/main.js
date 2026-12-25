@@ -163,12 +163,14 @@ function consequence(next) {
 function orders({s,p}) {
   const { f, a, options, group, gain }=p;
   const choices = Object.keys(actions).map(op=>{
-    const title=`<strong>${ico(icon[op])}${actions[op]}</strong>`;
+    const title=`<strong>${actions[op]}</strong>`;
     if (!options.some(x=>x.op===op)) return `<button class="locked" data-act="locked" data-id="${op}" aria-label="${actions[op]}, unavailable. ${obstacle(s,f,op)[1]}">
       ${title}<span>${obstacle(s,f,op)[0]}</span></button>`;
     const x=op===a.op ? p : preview(s,f.route,op);
     return `<button data-act="order" data-id="${op}" ${pressed(x===p)}>
-      ${title}<span>${cost(x.a.loss,x.gain)}</span>${consequence(x.next)}</button>`;
+      <span class="corner toll">${x.a.loss}<span class="sr"> lost,</span></span>
+      <span class="corner gain">${x.gain}<span class="sr"> ${x.gain===1?'mile':'miles'} gained.</span></span>
+      ${title}${consequence(x.next)}</button>`;
   }).join('');
   const note = !f.pressure && f.posture==='press' ? 'The road is clear. Withdraw without losses.' :
     f.posture==='press' && s.massing ? 'A fresh enemy line returns.' : effect[f.posture];
@@ -451,7 +453,7 @@ function guide() {
     <p><b>Obstruct</b> needs infantry or grenadiers first, pioneers second. Block one enemy arrival for each of two turns. Unavailable on plains or while already obstructed.</p>
     <h3>The pursuit</h3>
     <p>The enemy weighs continuing the attack against falling back to regroup and returning in force. Tap the red map label to inspect enemy strength and reserves.</p>
-    <p>Dimmed orders are unavailable. Tap one to see what it needs. <b>Next attack</b> on each order is the enemy’s reply if you keep the formation it leaves. Reorganizing can change it. Near a fork it covers both roads.</p>
+    <p>On each order, the red corner is the number of regiments lost and the green corner is the miles gained. Dimmed orders are unavailable. Tap one to see what it needs. <b>Next attack</b> on each order is the enemy’s reply if you keep the formation it leaves. Reorganizing can change it. Near a fork it covers both roads.</p>
     <p>Each order travels one mile unless withdrawing or gaining a bonus when the enemy reinforces. Any extra miles carry through the next fork.</p>`;
 }
 function campaign() {
