@@ -1,5 +1,6 @@
 import { actions, contact, distance } from './campaign.js';
 import { canMove, moveUnit } from './lines.js';
+import { obstacle } from './requirements.js';
 
 // Use the same commitment, travel cap and enemy decision as the order screen.
 function forecast(s,route) {
@@ -11,7 +12,11 @@ function forecast(s,route) {
       orders[op]={ commit,loss,gain:Math.min(move,remaining) };
     }
   }
-  return { f,orders,line:s.column,slots:s.slots };
+  const locks={};
+  for (const op of Object.keys(actions)) if (!orders[op]) locks[op]=obstacle(s,f,op);
+  // Gaps leave reserves open to a withdrawal beyond the troops in contact.
+  const exposed=f.capacity ? Math.max(0,orders.withdraw.loss-f.capacity) : 0;
+  return { f,orders,locks,exposed,line:s.column,slots:s.slots };
 }
 
 function compare(base,selected) {
@@ -42,4 +47,19 @@ export function destinations(s,route,from,moved) {
   return s.slots.map((_,to)=>canMove(s.slots,from,to,moved)
     ? compare(base,forecast(moveUnit(s,{from,to}),route))
     : null);
+}
+
+// Every order that one more move would add to the hand, cheapest first. A swap
+// can be made from either end, so credit the regiment that comes forward.
+export function unlocks(s,route,moved) {
+  const found=[];
+  s.slots.forEach((unit,from)=>{
+    if (unit===null || moved?.has(unit)) return;
+    destinations(s,route,from,moved).forEach((plan,to)=>{
+      if (!plan || (s.slots[to]!==null && to>from)) return;
+      for (const { op,after,change } of plan.differences)
+        if (change==='new') found.push({ op,unit,from,to,loss:after.loss,gain:after.gain });
+    });
+  });
+  return found.sort((a,b)=>a.loss-b.loss || b.gain-a.gain);
 }

@@ -56,30 +56,46 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(445px,45%);g
 .board{position:relative;overflow:hidden;flex:1;min-height:285px}
 .board:after{position:absolute;inset:0;content:"";pointer-events:none;box-shadow:inset 0 0 12px #562c0780}
 #map,#pins{position:absolute;inset:0;width:100%;height:100%}
-.pin,.map-key{background:var(--bar);color:#ffeac2;font:bold 16px/1.1 var(--serif);box-shadow:0 2px 4px #2e1004b0,inset 0 0 0 1px #442309;border:2px solid;border-image:var(--leaf) 1;text-shadow:0 1px 2px #160904;position:absolute;white-space:nowrap}
-.map-key{top:12px;left:12px;padding:9px 13px}
+.pin{background:var(--bar);color:#ffeac2;font:bold 16px/1.1 var(--serif);box-shadow:0 2px 4px #2e1004b0,inset 0 0 0 1px #442309;border:2px solid;border-image:var(--leaf) 1;text-shadow:0 1px 2px #160904;position:absolute;white-space:nowrap}
 .pin{transform:translate(-50%,-50%);padding:5px 12px}
 .pin.red{background:var(--crimson)}
 .pin:before{content:"";position:absolute;inset:-4px}
-#routes{flex:none;position:relative;z-index:1;background:var(--vellum);border-top:2px solid #ae742e}
-.fork{display:flex;padding:9px;gap:9px}
-.fork small{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);padding:6px 16px;background:var(--bar);color:var(--gold);border:1px solid #e5ad4f;white-space:nowrap}
+/* A tab on the edge of the map, so the road costs no height of its own. */
+#theatre{position:relative}
+#routes{position:absolute;top:0;left:0;right:0;z-index:1;display:flex;justify-content:center;pointer-events:none}
 .fork button,.choices button,.commit button,.secondary{box-shadow:inset 0 0 0 1px #fff4cd,0 2px 3px #54311c4d;background:linear-gradient(#fff5dc,#f2d6a9);border:1px solid #ae722d;color:var(--navy);border-radius:3px}
 .fork button,.choices button{flex:1 1 0;font:650 13px/1.3 DM,sans-serif;gap:12px;padding:9px 0}
-.fork strong{font-size:20px;display:block;margin-bottom:3px}
-.direction{font:28px/1 var(--serif);color:#975717}
-button[aria-pressed=true]:is(.fork *,.choices *,.commit *){background:var(--bar);color:#fff1cf;border-color:#65310b;box-shadow:inset 0 0 0 2px #eab45e,0 2px 4px #54220c60}
+/* Choosing a road: the whole map, then the decision. */
+.fork{display:flex;gap:9px}
+.fork button{flex-direction:column;gap:3px;padding:9px 4px;text-align:center}
+.fork strong{font-size:20px;display:flex;align-items:center;gap:7px}
+.fork em{font:600 12px/1.25 DM,sans-serif;color:var(--bronze)}
+.fork span b{color:var(--red)}
+.fork [aria-current]{border-color:#65310b;box-shadow:inset 0 0 0 3px #eab45e,0 2px 4px #54220c60}
+.direction{display:flex;transform:rotate(45deg);color:#975717}
+.direction.left{transform:rotate(135deg)}
+#orders.crossroads{justify-content:center;gap:14px}
+/* Hug the portrait map on wide screens rather than stretching beside it. */
+main.chart-view{grid-template-columns:minmax(0,520px) minmax(300px,400px);justify-content:center}
+.crossroads .fork{flex-direction:column}
+.crossroads .fork button{flex:none;min-height:88px}
+.aim{color:var(--dim);font-size:16px;text-align:center}
+.chart-view .board{background:var(--vellum)}
+.chart-title{position:absolute;top:0;left:50%;transform:translateX(-50%);padding:7px 18px;background:var(--bar);color:var(--gold);border:1px solid #e5ad4f;border-top:0;font:800 12px/1.2 DM,sans-serif;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}
+.pin.plain{background:linear-gradient(#fff5dc,#f2d6a9);color:var(--navy);text-shadow:none}
+.pin[data-act=lane]:before{inset:-10px}
+button[aria-pressed=true]:is(.choices *,.commit *){background:var(--bar);color:#fff1cf;border-color:#65310b;box-shadow:inset 0 0 0 2px #eab45e,0 2px 4px #54220c60}
 [aria-pressed=true] .direction,[aria-pressed=true] strong{color:#ffe2a4}
-.itinerary{width:100%;gap:12px;color:var(--navy);min-height:66px;font-weight:600}
-.itinerary strong{font-size:19px}
-.itinerary span{padding-left:12px;border-left:1px solid var(--rule);font-size:14px}
-.itinerary .ic{color:var(--bronze)}
+.itinerary{pointer-events:auto;position:relative;gap:9px;color:#fff1cf;background:var(--bar);border:1px solid #e5ad4f;border-top:0;padding:0 14px;min-height:38px;font-weight:600;white-space:nowrap}
+.itinerary:before{content:"";position:absolute;inset:0 0 -10px}
+.itinerary strong{font-size:16px}
+.itinerary span{padding-left:9px;border-left:1px solid #ebbb6080;font-size:13px;color:var(--gold)}
+.itinerary .ic{color:var(--gold)}
+[data-act=survey] span{text-decoration:underline;text-underline-offset:3px}
 #orders{padding:clamp(16px,2.3vh,33px) clamp(17px,1.8vw,28px);background:var(--vellum);display:flex;flex-direction:column;justify-content:space-between;gap:8px}
 .intent,.section-title,.send,.spine,.tomorrow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%}
 .intent{text-align:left}
 .intent h2{margin-top:4px;font-size:clamp(22px,2vw,29px)}
-.seal{display:grid;place-items:center;width:54px;aspect-ratio:1;flex-shrink:0;background:radial-gradient(ellipse,#ffedc4,#daaa6c);box-shadow:inset 0 0 0 2px #fff0bc,0 1px 3px #411c0d77;border:1px solid #9d491d;border-radius:50%}
-.seal .mini{width:48px}
 .attack{color:var(--red);font:bold 17px var(--serif);display:flex;align-items:center;gap:5px;margin-left:auto;white-space:nowrap}
 .attack b{font-size:26px}
 .attack .ic{width:16px}
@@ -91,7 +107,7 @@ button[aria-pressed=true]:is(.fork *,.choices *,.commit *){background:var(--bar)
 .choices{display:flex;gap:8px;margin:7px 0 10px}
 .choices button{flex-direction:column;gap:5px;min-height:68px}
 .choices strong{display:flex;align-items:center;gap:5px;font-size:19px;white-space:nowrap}
-.choices .ic{width:23px;height:23px}
+
 .hint{color:#42321f;font-size:14px;font-weight:550}
 .hint,.note{line-height:1.25}
 .commit{display:flex;align-items:center;gap:6px;color:var(--dim);font-size:14px;font-weight:600;min-height:36px}
@@ -99,8 +115,7 @@ button[aria-pressed=true]:is(.fork *,.choices *,.commit *){background:var(--bar)
 .commit span{margin-right:4px}
 .guard{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:9px 0 4px}
 .guard button,.empty{background:radial-gradient(ellipse at center top,#fff8e4,#f3dbb3 67%,#e7ba85);box-shadow:inset 0 0 0 1px #fff8dd,0 2px 3px #38130b33;border:1px solid #b47a34;position:relative;flex-direction:column;gap:0;padding-top:2px;min-width:0}
-.number{font:bold 12px/1 var(--serif);position:absolute;top:5px;left:5px;z-index:1}
-.guard .mini{width:clamp(50px,7.4vh,76px)}
+.number{font:600 13px/1 DM,sans-serif;color:var(--dim);padding-top:7px}
 .guard b{font:bold 16px/1.2 var(--serif);margin-bottom:4px}
 .status{display:block;width:100%;font-size:12px;letter-spacing:.07em;text-transform:uppercase;line-height:2;font-weight:800;background:#1e513e;color:#ffefd7}
 .Lost{background:#941f14}
@@ -146,14 +161,12 @@ dialog::backdrop{background:#07152ac9}
  #orders{padding:13px 17px;gap:6px}
  .decision,.formation,.send{padding-top:7px}
  .choices{margin:4px 0 8px}.choices button{min-height:59px;padding:6px 0}
- .guard{margin:6px 0 2px}.guard .mini{width:50px}
+ .guard{margin:6px 0 2px}
  .primary,.secondary{min-height:48px}
  #tools button{height:43px}
 }
 @media(max-width:1000px){
- .direction{display:none}
  .counter{gap:5px}.counter .mini{width:40px;height:40px}
- .itinerary{gap:7px}.itinerary strong{font-size:16px}.itinerary span{font-size:12px;padding-left:7px}
  .guard b{font-size:14px}
  .choices strong{font-size:17px}
  .title{gap:4px}
@@ -172,14 +185,16 @@ dialog::backdrop{background:#07152ac9}
  #orders{padding:12px 16px 14px;gap:7px;font-size:14px}
  .board{min-height:226px}
  .pin{font-size:13px;padding:3px 7px}
- .map-key{font-size:13px;top:8px;left:8px;padding:7px}
- .fork{padding:6px 10px;gap:6px}
- .fork button{gap:6px;padding:5px 0;font-size:11px}
- .fork strong{font-size:17px;margin-bottom:0}
- .direction{display:block;font-size:22px}
- .fork small{font-size:9px;padding:4px 12px}
- .itinerary{min-height:44px}
- .seal{width:41px}.seal .mini{width:37px}
+ .itinerary{min-height:32px}
+ .itinerary strong{font-size:14px}.itinerary span{font-size:12px}
+ main.chart-view{width:min(100%,600px)}
+ .chart-view .board{min-height:300px}
+ #orders.crossroads{flex:none;padding:10px 12px;gap:8px;border-top:2px solid #ae742e}
+ .crossroads .fork{flex-direction:row;gap:8px}
+ .crossroads .fork button{flex:1 1 0;min-height:0;padding:7px 2px;font-size:11.5px}
+ .fork strong{font-size:17px}
+ .fork em{font-size:11px}
+ .aim{font-size:13px}
  h2,.intent h2{font-size:21px;margin-top:1px}
  .attack{font-size:15px;gap:3px}.attack b{font-size:21px}
  h3{font-size:18px}small{font-size:10px}
@@ -190,13 +205,10 @@ dialog::backdrop{background:#07152ac9}
  .choices{gap:5px;margin:4px 0 7px}
  .choices button{min-height:54px;font-size:12px;padding:5px 0;gap:3px}
  .choices strong{font-size:17px;gap:4px}
- .choices .ic{width:19px;height:19px}
  .hint{font-size:12px}
  .commit{min-height:32px;font-size:13px;gap:5px}
  .commit button{height:33px;min-width:37px;font-size:17px}
  .guard{gap:5px;margin:7px 0 4px}
- .guard .mini{width:47px}
- .number{left:3px;top:4px;font-size:11px}
  .guard b{font-size:clamp(12px,3.5vw,16px);margin-bottom:2px}
  .status{font-size:10px}
  .forecast{gap:13px}.forecast b{font-size:18px}.forecast small{font-size:9px}
@@ -210,11 +222,9 @@ dialog::backdrop{background:#07152ac9}
 @media(max-width:850px) and (max-height:800px){
  .bar{height:52px}.board{min-height:205px}
  #orders{padding:8px 12px 10px;gap:5px}
- .guard .mini{width:41px}
  .guard{margin:4px 0 2px}
  .choices button{min-height:49px;padding:4px 0}
  .decision,.formation,.send{padding-top:4px}
- .fork button{padding:3px 0}
  #tools button{height:42px}
 }
 @media(max-width:374px){
@@ -222,21 +232,17 @@ dialog::backdrop{background:#07152ac9}
  .bar{grid-template-columns:1fr 1.35fr 1.1fr}
  .counter small{font-size:7.5px}
  #orders{padding-inline:9px}
- .seal,.direction{display:none}
- .choices .ic{width:15px;height:15px}
+ .crossroads .fork button{font-size:10.5px}
+ .fork em{font-size:10px}
  .choices strong{font-size:15px}
  .forecast{gap:8px}.forecast small{font-size:8px}
  .primary{font-size:17px}
- .number{font-size:10px}
 }
 
 
 @media(max-width:850px) and (max-height:750px){
  .bar{height:48px}
  #orders.order{gap:3px}
- .seal{width:35px}.seal .mini{width:32px}
- .guard .mini{width:37px}
- .fork button{padding:2px 0}.fork{padding-block:4px}
  .section-title button:not(.commit button),.tomorrow{min-height:23px}
  .choices{margin:2px 0 5px}
  .primary,.secondary{min-height:42px}
@@ -253,17 +259,62 @@ dialog::backdrop{background:#07152ac9}
 
 .Reserve{background:#635949}
 .guard button:has(.Reserve){background:#ddc9a8;color:#5e5341}
-.guard button:has(.Reserve) .mini{filter:grayscale(.65);opacity:.75}
-.choices:has(:nth-child(4)) strong{font-size:16px;gap:3px}
-.choices:has(:nth-child(4)) .ic{width:18px;height:18px}
+
+/* All five orders keep their places. Locked ones explain what they need. */
+.choices{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.choices button{justify-content:flex-start;gap:3px;padding:7px 0 0;line-height:1.2;text-align:center}
+.choices button{position:relative;padding-top:30px;min-height:0}
+.choices button>*{padding-inline:2px}
+.choices .corner{position:absolute;top:0;min-width:25px;padding:0 6px;font:bold 16px/24px var(--serif);color:#fff6e0}
+.toll{left:0;background:#a3210f;border-radius:2px 0 10px 0}
+.gain{right:0;background:#2a6b43;border-radius:0 2px 0 10px}
+/* Leave the gold frame of the chosen card unbroken. */
+.choices [aria-pressed=true] .corner{top:2px}
+[aria-pressed=true] .toll{left:2px}
+[aria-pressed=true] .gain{right:2px}
+.choices strong{font-size:17px;justify-content:center;margin-bottom:4px}
+.then{margin-top:auto;width:100%;padding-block:4px;font-size:12px;border-top:1px solid #ae722d66;background:#b0803021}
+.then.home{color:var(--green);font-weight:800}
+.then.lost{color:#fff;background:var(--red);font-weight:800}
+[aria-pressed=true] .then{background:#ffffff14;border-color:#eab45e80}
+[aria-pressed=true] .then.home{color:#c4ecbd}
+[aria-pressed=true] .then.lost{background:var(--red)}
+.choices button.locked{padding-block:4px;justify-content:center;gap:1px}
+.choices .locked strong{margin-bottom:0}
+.choices .locked{background:#d5ad7426;border:1px dashed #b98349;box-shadow:none;color:var(--dim);font-size:12px}
+.locked strong{color:var(--dim)}
+.locked .ic{filter:grayscale(1);opacity:.55}
+.hint b{color:var(--navy)}
+.tomorrow{flex-direction:column;align-items:stretch;gap:4px}
+.tomorrow>span:first-child{display:flex;align-items:center;gap:7px}
+.next-line{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;font-weight:600;font-size:12px;color:var(--navy)}
+.next-line>span{padding:4px 1px;text-align:center;white-space:nowrap;overflow:hidden;background:#fff3d980;border:1px solid #b47a3480}
+.next-line b{font:bold 13px var(--serif)}
+.next-line .open{border-style:dashed;color:var(--bronze);background:none}
 @media(max-width:1120px){
- .choices:has(:nth-child(4)) strong{flex-direction:column;font-size:15px;gap:1px}
- .choices:has(:nth-child(4)) button{font-size:11px;gap:2px}
- .choices:has(:nth-child(4)){gap:4px}
+ .choices button,.choices .locked,.then{font-size:11px}
+ .choices strong{font-size:15px}
+}
+@media(max-width:850px){
+ /* The orders matter more than the scenery when space is short. */
+ .board{min-height:164px}
+ .choices{gap:4px}
+ .choices button{padding-top:24px}
+ .choices .corner{min-width:22px;font-size:14px;line-height:21px}
+ .choices strong{font-size:14px}
+ .then{padding-block:3px;font-size:10px;letter-spacing:-.01em}
+ .next-line{gap:5px;font-size:10px}
+ .next-line>span{padding:2px 0}
+ .next-line b{font-size:clamp(10px,2.9vw,13px)}
+ /* The page can outgrow a short phone, but the command stays in reach. */
+ .send{position:sticky;bottom:0;z-index:2;background:var(--vellum);padding-bottom:8px;margin-bottom:-8px}
+}
+@media(max-width:850px) and (max-height:759px){
+ .board{min-height:128px}
 }
 @media(max-width:374px){
- .choices:has(:nth-child(4)) strong{font-size:14px}
- .choices:has(:nth-child(4)) button{font-size:10px}
+ .choices button,.choices .locked{font-size:10px}.then{font-size:9.5px}
+ .choices strong{font-size:13px}
  .commit{gap:3px}.commit button{min-width:34px}
 }
 
