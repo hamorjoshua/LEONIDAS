@@ -3,7 +3,6 @@ import { survey } from '../map-scenery.js';
 import { WIDTH, HEIGHT, riverY, center, roadsFor, bridgeWindow, columnPoint } from '../march-map.js';
 import { rear } from '../miniatures.js';
 import { ground, postures, roads } from './campaign.js';
-import { ico } from '../insignia.js';
 import { home } from '../../sim/withdrawal/model.js';
 
 const clamp = (x,a,b) => Math.max(a,Math.min(b,x));
@@ -68,6 +67,7 @@ function sign(action, text, x, y, kind) {
 
 function field() {
   if (!loaded || !current) return;
+  if (current.charting) return chart();
   const { s, phase, p, line, forecast } = current;
   const contact = (p ?? forecast)?.f;
   const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -138,7 +138,7 @@ function field() {
       });
     }
   }
-  let html = `<button class="map-key" data-act="map" aria-label="View full map">${ico('map')}<span>Map</span></button>`;
+  let html = '';
   // Figures stand in close order on their original painted bases.
   function ranks(units, y, hostile) {
     const spacing = span(units.length)/Math.max(1,units.length);
@@ -179,15 +179,24 @@ function field() {
   pins.innerHTML = html;
 }
 
-export function overview(el) {
-  if (!loaded || !el) return;
+// The whole march on one sheet. While choosing a road, both branches of
+// the current fork stand out and their signs are left to the page as buttons.
+function sheetOf(c, k, choosing) {
   const info = routeInfo(current), { paths, point, backdrop } = info;
-  const { s, route, routes } = current;
-  const c = context(el,WIDTH,HEIGHT), b=brushes(c);
+  const { s, route, routes, taken } = current;
+  const b = brushes(c);
   c.drawImage(backdrop,0,0,WIDTH,HEIGHT);
+  if (choosing) {
+    // Edge both roads before filling either, so their shared stretch joins.
+    const faint = r => taken!==undefined && r.lane!==taken;
+    const pair = paths[s.leg].toSorted((a,b)=>faint(b)-faint(a));
+    for (const r of pair) b.line(r.path,faint(r)?'#7a5a34':'#5c2d0d',faint(r)?4:6.5);
+    for (const r of pair) b.line(r.path,faint(r)?'#efd9b0':'#fbce55',faint(r)?2.2:4);
+  }
   for (const piece of info.pieces) b.terrain(piece.tile,piece.x,piece.y,piece.size);
   track(c,info,1);
   for(const [i,pair] of paths.entries()) for(const r of pair){
+    if (choosing && i === s.leg) continue;
     const chosen = (i === s.leg ? route : routes[i]) === r.lane;
     const [x,y] = r.label;
     const road = s.map.roads[i][r.lane];
@@ -197,12 +206,50 @@ export function overview(el) {
       b.line(r.path,'#183a60',1.8);
       c.restore();
     }
-    b.plaque(x,y,roads[i]+' · '+ground[road.type]+' '+road.length,chosen?'#123863':'#64523b',11);
+    b.plaque(x,y,roads[i]+' · '+ground[road.type]+' '+road.length,chosen?'#123863':'#64523b',11/Math.min(1,k));
   }
   b.oval(...point,6,6,'#123863');
   b.oval(...point,4,4,'#ffdf78');
   b.soldier(3,point[0],point[1]-3,32);
   b.plaque(center,HEIGHT-19,'Safety','#184a3c',12);
+}
+
+export function overview(el) {
+  if (loaded && el) sheetOf(context(el,WIDTH,HEIGHT),1);
+}
+
+function chartFrame() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  const k = Math.min(w/WIDTH,h/HEIGHT);
+  return { w, h, k, x:(w-WIDTH*k)/2, y:(h-HEIGHT*k)/2 };
+}
+
+function chart() {
+  const { w, h, k, x, y } = chartFrame();
+  if (!w || !h) return;
+  const { s, taken } = current;
+  const c = context(canvas,w,h);
+  c.translate(x,y);
+  c.scale(k,k);
+  sheetOf(c,k,true);
+  pins.innerHTML = `<span class="chart-title">Choose road ${roads[s.leg]}</span>`+
+    atlas(s.map).paths[s.leg].map(r=>{
+      const type = ground[s.map.roads[s.leg][r.lane].type];
+      return `<button type="button" class="pin ${taken===undefined || r.lane===taken?'navy':'plain'}" data-act="lane" data-id="${r.lane}"
+        style="left:${clamp(x+r.label[0]*k,48,w-48)}px;top:${y+r.label[1]*k}px">${type}</button>`;
+    }).join('');
+}
+
+// Let the player tap the drawn road itself, not only its sign.
+export function roadAt(clientX, clientY) {
+  const box = canvas.getBoundingClientRect(), { k, x, y } = chartFrame();
+  const px = clientX-box.left-x, py = clientY-box.top-y;
+  let best, near = 24;
+  for (const r of atlas(current.s.map).paths[current.s.leg]) for (const [u,v] of r.path) {
+    const d = Math.hypot(u*k-px,v*k-py);
+    if (d < near) { near = d; best = r.lane; }
+  }
+  return best;
 }
 
 export function drawField(game) {

@@ -56,24 +56,42 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(445px,45%);g
 .board{position:relative;overflow:hidden;flex:1;min-height:285px}
 .board:after{position:absolute;inset:0;content:"";pointer-events:none;box-shadow:inset 0 0 12px #562c0780}
 #map,#pins{position:absolute;inset:0;width:100%;height:100%}
-.pin,.map-key{background:var(--bar);color:#ffeac2;font:bold 16px/1.1 var(--serif);box-shadow:0 2px 4px #2e1004b0,inset 0 0 0 1px #442309;border:2px solid;border-image:var(--leaf) 1;text-shadow:0 1px 2px #160904;position:absolute;white-space:nowrap}
-.map-key{top:12px;left:12px;padding:9px 13px}
+.pin{background:var(--bar);color:#ffeac2;font:bold 16px/1.1 var(--serif);box-shadow:0 2px 4px #2e1004b0,inset 0 0 0 1px #442309;border:2px solid;border-image:var(--leaf) 1;text-shadow:0 1px 2px #160904;position:absolute;white-space:nowrap}
 .pin{transform:translate(-50%,-50%);padding:5px 12px}
 .pin.red{background:var(--crimson)}
 .pin:before{content:"";position:absolute;inset:-4px}
-#routes{flex:none;position:relative;z-index:1;background:var(--vellum);border-top:2px solid #ae742e}
-.fork{display:flex;padding:9px;gap:9px}
-.fork small{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);padding:6px 16px;background:var(--bar);color:var(--gold);border:1px solid #e5ad4f;white-space:nowrap}
+/* A tab on the edge of the map, so the road costs no height of its own. */
+#theatre{position:relative}
+#routes{position:absolute;bottom:0;left:0;right:0;z-index:1;display:flex;justify-content:center;pointer-events:none}
 .fork button,.choices button,.commit button,.secondary{box-shadow:inset 0 0 0 1px #fff4cd,0 2px 3px #54311c4d;background:linear-gradient(#fff5dc,#f2d6a9);border:1px solid #ae722d;color:var(--navy);border-radius:3px}
 .fork button,.choices button{flex:1 1 0;font:650 13px/1.3 DM,sans-serif;gap:12px;padding:9px 0}
-.fork strong{font-size:20px;display:block;margin-bottom:3px}
-.direction{font:28px/1 var(--serif);color:#975717}
-button[aria-pressed=true]:is(.fork *,.choices *,.commit *){background:var(--bar);color:#fff1cf;border-color:#65310b;box-shadow:inset 0 0 0 2px #eab45e,0 2px 4px #54220c60}
+/* Choosing a road: the whole map, then the decision. */
+.fork{display:flex;gap:9px}
+.fork button{flex-direction:column;gap:3px;padding:9px 4px;text-align:center}
+.fork strong{font-size:20px;display:flex;align-items:center;gap:7px}
+.fork em{font:600 12px/1.25 DM,sans-serif;color:var(--bronze)}
+.fork span b{color:var(--red)}
+.fork [aria-current]{border-color:#65310b;box-shadow:inset 0 0 0 3px #eab45e,0 2px 4px #54220c60}
+.direction{display:flex;transform:rotate(45deg);color:#975717}
+.direction.left{transform:rotate(135deg)}
+#orders.crossroads{justify-content:center;gap:14px}
+/* Hug the portrait map on wide screens rather than stretching beside it. */
+main.chart-view{grid-template-columns:minmax(0,520px) minmax(300px,400px);justify-content:center}
+.crossroads .fork{flex-direction:column}
+.crossroads .fork button{flex:none;min-height:88px}
+.aim{color:var(--dim);font-size:16px;text-align:center}
+.chart-view .board{background:var(--vellum)}
+.chart-title{position:absolute;top:0;left:50%;transform:translateX(-50%);padding:7px 18px;background:var(--bar);color:var(--gold);border:1px solid #e5ad4f;border-top:0;font:800 12px/1.2 DM,sans-serif;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}
+.pin.plain{background:linear-gradient(#fff5dc,#f2d6a9);color:var(--navy);text-shadow:none}
+.pin[data-act=lane]:before{inset:-10px}
+button[aria-pressed=true]:is(.choices *,.commit *){background:var(--bar);color:#fff1cf;border-color:#65310b;box-shadow:inset 0 0 0 2px #eab45e,0 2px 4px #54220c60}
 [aria-pressed=true] .direction,[aria-pressed=true] strong{color:#ffe2a4}
-.itinerary{width:100%;gap:12px;color:var(--navy);min-height:66px;font-weight:600}
-.itinerary strong{font-size:19px}
-.itinerary span{padding-left:12px;border-left:1px solid var(--rule);font-size:14px}
-.itinerary .ic{color:var(--bronze)}
+.itinerary{pointer-events:auto;position:relative;gap:9px;color:#fff1cf;background:var(--bar);border:1px solid #e5ad4f;border-bottom:0;padding:0 14px;min-height:38px;font-weight:600;white-space:nowrap}
+.itinerary:before{content:"";position:absolute;inset:-8px 0 0}
+.itinerary strong{font-size:16px}
+.itinerary span{padding-left:9px;border-left:1px solid #ebbb6080;font-size:13px;color:var(--gold)}
+.itinerary .ic{color:var(--gold)}
+[data-act=survey] span{text-decoration:underline;text-underline-offset:3px}
 #orders{padding:clamp(16px,2.3vh,33px) clamp(17px,1.8vw,28px);background:var(--vellum);display:flex;flex-direction:column;justify-content:space-between;gap:8px}
 .intent,.section-title,.send,.spine,.tomorrow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%}
 .intent{text-align:left}
@@ -151,9 +169,7 @@ dialog::backdrop{background:#07152ac9}
  #tools button{height:43px}
 }
 @media(max-width:1000px){
- .direction{display:none}
  .counter{gap:5px}.counter .mini{width:40px;height:40px}
- .itinerary{gap:7px}.itinerary strong{font-size:16px}.itinerary span{font-size:12px;padding-left:7px}
  .guard b{font-size:14px}
  .choices strong{font-size:17px}
  .title{gap:4px}
@@ -172,13 +188,16 @@ dialog::backdrop{background:#07152ac9}
  #orders{padding:12px 16px 14px;gap:7px;font-size:14px}
  .board{min-height:226px}
  .pin{font-size:13px;padding:3px 7px}
- .map-key{font-size:13px;top:8px;left:8px;padding:7px}
- .fork{padding:6px 10px;gap:6px}
- .fork button{gap:6px;padding:5px 0;font-size:11px}
- .fork strong{font-size:17px;margin-bottom:0}
- .direction{display:block;font-size:22px}
- .fork small{font-size:9px;padding:4px 12px}
- .itinerary{min-height:44px}
+ .itinerary{min-height:32px}
+ .itinerary strong{font-size:14px}.itinerary span{font-size:12px}
+ main.chart-view{width:min(100%,600px)}
+ .chart-view .board{min-height:300px}
+ #orders.crossroads{flex:none;padding:10px 12px;gap:8px;border-top:2px solid #ae742e}
+ .crossroads .fork{flex-direction:row;gap:8px}
+ .crossroads .fork button{flex:1 1 0;min-height:0;padding:7px 2px;font-size:11.5px}
+ .fork strong{font-size:17px}
+ .fork em{font-size:11px}
+ .aim{font-size:13px}
  .seal{width:41px}.seal .mini{width:37px}
  h2,.intent h2{font-size:21px;margin-top:1px}
  .attack{font-size:15px;gap:3px}.attack b{font-size:21px}
@@ -214,7 +233,6 @@ dialog::backdrop{background:#07152ac9}
  .guard{margin:4px 0 2px}
  .choices button{min-height:49px;padding:4px 0}
  .decision,.formation,.send{padding-top:4px}
- .fork button{padding:3px 0}
  #tools button{height:42px}
 }
 @media(max-width:374px){
@@ -222,7 +240,9 @@ dialog::backdrop{background:#07152ac9}
  .bar{grid-template-columns:1fr 1.35fr 1.1fr}
  .counter small{font-size:7.5px}
  #orders{padding-inline:9px}
- .seal,.direction{display:none}
+ .seal{display:none}
+ .crossroads .fork button{font-size:10.5px}
+ .fork em{font-size:10px}
  .choices .ic{width:15px;height:15px}
  .choices strong{font-size:15px}
  .forecast{gap:8px}.forecast small{font-size:8px}
@@ -236,7 +256,6 @@ dialog::backdrop{background:#07152ac9}
  #orders.order{gap:3px}
  .seal{width:35px}.seal .mini{width:32px}
  .guard .mini{width:37px}
- .fork button{padding:2px 0}.fork{padding-block:4px}
  .section-title button:not(.commit button),.tomorrow{min-height:23px}
  .choices{margin:2px 0 5px}
  .primary,.secondary{min-height:42px}

@@ -5,12 +5,12 @@ import { miniature } from '../miniatures.js';
 import { roadsFor } from '../march-map.js';
 import { finished, home } from '../../sim/withdrawal/model.js';
 import { names, actions, ground, roads, postures, ordinal, name, miles, shortest, distance,
-  preview, fresh, enableLines, reconstruct, issue, editFormation, reorganize, undo } from './campaign.js';
+  contact, preview, fresh, enableLines, reconstruct, issue, editFormation, reorganize, undo } from './campaign.js';
 import { firstLine, guardSlots, lineNames, width, position, canMove } from './lines.js';
 import { compareFormations, unlocks } from './formation.js';
 import { obstacle, aftermath } from './requirements.js';
 import { bindMovement } from './movement.js';
-import { drawField, overview } from './field.js';
+import { drawField, overview, roadAt } from './field.js';
 
 const $ = id => document.getElementById(id);
 const ledger = $('ledger');
@@ -42,6 +42,8 @@ function resume() {
 }
 let record = resume(), state = reconstruct(record), game;
 let lane, order, count, asked, pick, inspecting = false;
+// Has the player taken a road at the current fork? It can change until an order.
+let settled = false;
 function save(next) {
   state = reconstruct(next);
   record = next;
@@ -53,6 +55,7 @@ function update(next, choice) {
   lane = choice?.route;
   order = choice?.op;
   count = choice?.commit;
+  settled = choice?.route !== undefined;
   inspecting = false;
   asked = undefined;
   if (ledger.open) ledger.close();
@@ -82,21 +85,33 @@ function masthead({s,route}) {
   </div>`;
 }
 
-function lanes({s,route,phase}) {
-  const atFork = s.route < 0 && phase!=='end';
-  if (!atFork) {
-    const label = away(s,route), note = phase==='end' ? (home(s)?'Retreat complete':'Column lost') :
-      `${miles(s.map.roads[s.leg][route].length-s.offset)} to ${s.leg===2?'safety':'the fork'}`;
-    return `<button class="itinerary" data-act="map">${ico('route')}<strong>${label}</strong><span>${note}</span>${ico('chevron-right')}</button>`;
-  }
+const trait = {
+  plain:'Withdraw 3 mi · no Obstruct', ridge:'Includes −1 for high ground',
+  forest:'Counter grazes their whole line', village:'Counter hits their whole line',
+  pass:'Counter drives a unit back', ford:'Counter drives a unit back'
+};
+
+// The road is a step of its own. Pressing one takes it. Only a road the
+// player has come back to change is marked.
+function crossroads({s,taken}) {
   const pair = roadsFor(s.map)[s.leg].sort((a,b)=>a.side-b.side);
-  return `<div class="fork"><small>${phase==='reform'?'Preview':'Choose'} road ${roads[s.leg]}</small>${pair.map(({lane:i,side,type})=>{
-    const r=s.map.roads[s.leg][i];
-    return `<button data-act="lane" data-id="${i}" ${pressed(route===i)}>
-      <span class="direction">${side<0?'↙':'↘'}</span><span><strong>${ground[type]} · ${r.length} mi</strong>
-      <span>${r.friendly} guard · ${r.enemy} enemy</span></span>
-    </button>`;
-  }).join('')}</div>`;
+  return `<h2 class="sr">Choose road ${roads[s.leg]}</h2>
+    ${s.turn ? '' : '<p class="aim">Get as many regiments across the river as you can.</p>'}
+    <div class="fork">${pair.map(({lane:i,side,type})=>{
+      const r=s.map.roads[s.leg][i];
+      return `<button data-act="lane" data-id="${i}"${taken===i?' aria-current="true"':''}>
+        <strong><span class="direction ${side<0?'left':'right'}">${ico('arrow-right')}</span>${ground[type]} · ${r.length} mi</strong>
+        <span>Attack <b>${contact(s,i).f.pressure}</b> · ${r.friendly} against ${r.enemy}</span>
+        <em>${trait[type]}</em></button>`;
+    }).join('')}</div>`;
+}
+
+function itinerary({s,route,phase}) {
+  const open = s.route<0 && phase!=='end';
+  const left = phase==='end' ? (home(s)?'Retreat complete':'Column lost') : open ? 'Change' :
+    `${s.map.roads[s.leg][route].length-s.offset} mi to ${s.leg===2?'safety':'the fork'}`;
+  return `<button class="itinerary" data-act="${open?'survey':'map'}">${ico(open?'route':'map')}
+    <strong>${away(s,route)}</strong><span>${left}</span></button>`;
 }
 
 function hint({a,f,next}) {
@@ -156,17 +171,16 @@ function orders({s,p}) {
       ${title}<span>${cost(x.a.loss,x.gain)}</span>${consequence(x.next)}</button>`;
   }).join('');
   const leaders = f.front.slice(0,1).map(u=>miniature(foe[u.arm])).join('');
-  const note = s.turn===0 ? 'Get as many regiments across the river as you can.' :
-    !f.pressure && f.posture==='press' ? 'The road is clear. Withdraw without losses.' :
+  const note = !f.pressure && f.posture==='press' ? 'The road is clear. Withdraw without losses.' :
     f.posture==='press' && s.massing ? 'A fresh enemy line returns.' : effect[f.posture];
   return `<button class="intent" data-act="enemy">
       <span class="seal">${leaders || ico('delay')}</span>
       <span><small>${turn(s)} · ${ground[f.road.type]}</small><h2>${!f.pressure && f.posture==='press'?'No contact':intent[f.posture]}</h2></span>
       <span class="attack"><b>${f.pressure}</b> Attack ${ico('chevron-right')}</span>
     </button>
-    <div class="note${!s.turn || f.posture!=='press' || !f.pressure?' important':''}">${note}</div>
+    <div class="note${f.posture!=='press' || !f.pressure?' important':''}">${note}</div>
     <div class="decision">
-      <div class="section-title"><h3>Your orders</h3><button data-act="guide">${ico('book-open')} Field guide</button></div>
+      <h3 class="sr">Your orders</h3>
       <div class="choices">${choices}</div>
       <p class="hint" role="status">${asked ? `<b>${actions[asked]}</b> · ${obstacle(s,f,asked)[1]}` : hint(p)}</p>
     </div>
@@ -291,7 +305,7 @@ function armyBoard(view) {
   const receipt=p?'':`<button class="receipt" data-act="log">
     ${ico(icon[last.a.op])}<span><strong>Turn ${s.turn} · ${actions[last.a.op]} · ${miles(last.gain)} gained</strong>
     ${last.casualties.length ? `Lost ${roll(last.casualties)}` : 'No losses'}</span>${ico('chevron-right')}</button>`;
-  const controls=p?`<button class="primary" data-act="return">${ico('map')} Back to orders</button>`:
+  const controls=p?`<button class="primary" data-act="return">${ico('map')} Back to ${s.route<0 && !settled?'the map':'orders'}</button>`:
     `${draft.length?`<button class="secondary" data-act="back">${ico('undo-2')} Undo move</button>`:''}
     ${draft.length>1?'<button class="secondary" data-act="clear">Reset</button>':''}
     <button class="${!draft.length && openings.length?'secondary':'primary'}" data-act="confirm">${draft.length?'Confirm':'Keep formation'} ${ico('arrow-right')}</button>`;
@@ -299,7 +313,7 @@ function armyBoard(view) {
       <span role="status">${instruction}</span></div>
       <button data-act="losses">${s.lost.length} lost ${ico('chevron-right')}</button></div>
     ${receipt}
-    ${!p && s.route<0?lanes(view):''}
+    ${!p && s.route<0?itinerary(view):''}
     ${roster(view)}
     ${p?inspection(view):`<div class="outlook hand" aria-live="polite" aria-atomic="true">${outlook(view.plan,openings)}</div>`}
     ${recovery(view)}
@@ -331,15 +345,17 @@ function render() {
   });
   const forecast=plan?.selected;
   const openings=plan ? unlocks(s,route,moved) : [];
-  game={...state,route,p,plan,forecast,draft,available,openings,line:s.column};
+  const charting=s.route<0 && phase!=='end' && !settled && !inspecting;
+  game={...state,charting,taken:lane,route,p,plan,forecast,draft,available,openings,line:s.column};
   $('header').innerHTML=masthead(game);
-  const showArmy=phase==='reform' || inspecting;
+  const showArmy=!charting && (phase==='reform' || inspecting);
   document.querySelector('main').classList.toggle('army-view',showArmy);
-  $('routes').innerHTML=showArmy?'':lanes(game);
-  $('orders').className=showArmy?'reform':phase;
-  $('orders').setAttribute('aria-label',showArmy?'Army formation':'Orders');
-  $('orders').innerHTML=showArmy?armyBoard(game):phase==='order'?orders(game):end(game);
-  if (available.size) {
+  document.querySelector('main').classList.toggle('chart-view',charting);
+  $('routes').innerHTML=showArmy || charting?'':itinerary(game);
+  $('orders').className=charting?'crossroads':showArmy?'reform':phase;
+  $('orders').setAttribute('aria-label',charting?'Choose a road':showArmy?'Army formation':'Orders');
+  $('orders').innerHTML=charting?crossroads(game):showArmy?armyBoard(game):phase==='order'?orders(game):end(game);
+  if (showArmy && available.size) {
     const hand=document.querySelector('.hand');
     const ranks=document.querySelectorAll('.files .rank');
     pick=bindMovement(document.querySelector('.files'),document.querySelector('.reform-title span'),{
@@ -363,10 +379,10 @@ function render() {
   }
   const armyLink=showArmy?['map','map','Map']:['army','people','Army'];
   $('tools').innerHTML=[['campaign','menu','Campaign'],armyLink,['log','book','Journal'],['undo','undo-2','Undo'],['guide','book-open','Guide']]
-    .map(([act,i,title])=>`<button data-act="${act}" ${act==='undo'&&!s.turn?'disabled':''}>${ico(i)} ${title}</button>`).join('');
+    .map(([act,i,title])=>`<button data-act="${act}" ${act==='undo'&&(!s.turn || charting&&draft.length)?'disabled':''}>${ico(i)} ${title}</button>`).join('');
   $('map').setAttribute('aria-label',`${away(s,route)}, ${miles(distance(s,route))} to safety`);
   $('announce').textContent=`${12-s.lost.length} regiments, ${miles(distance(s,route))} to safety. `+
-    (p?`${actions[p.a.op]}, ${cost(p.a.loss,p.gain)}. ${outcome(p)}.`:phase==='reform'?
+    (charting?`Choose road ${roads[s.leg]}.`:p?`${actions[p.a.op]}, ${cost(p.a.loss,p.gain)}. ${outcome(p)}.`:phase==='reform'?
       $('orders').querySelector('.reform-title span').textContent+'. '+$('orders').querySelector('.outlook').innerText:'Campaign over.');
   drawField(game);
 }
@@ -418,13 +434,13 @@ function historyPage({log}) {
 function fullMap({s,route}) {
   return `<p><b>${miles(distance(s,route))} to safety.</b> The count follows your selected road, then the shortest way at each future fork. A longer detour adds miles.</p>
     <canvas id="whole-map" aria-label="Three forks leading to the river crossing"></canvas>
-    <p>Choose a road before issuing your first order at each fork. The two numbers below a road show how many of your regiments and theirs can fight at once.</p>`;
+    <p>Choose a road before issuing your first order at each fork. Each side can deploy only so many regiments at once on a given road.</p>`;
 }
 function guide() {
   return `<h3>Save as many of the twelve as you can</h3>
     <p>Reach the river with at least one regiment to escape. Every survivor counts, even if resting. There is no turn limit. The enemy has endless reserves.</p>
     <h3>Each turn</h3>
-    <p>The enemy acts first. At a fork, tap either road to see its distance and the pursuit you’ll face. Giving an order locks in that road until the next fork.</p>
+    <p>The enemy acts first. At a fork, compare the distance and the pursuit you’ll face, then tap a road to take it. You can change it until you give an order.</p>
     <p>Your first occupied line fights left to right, limited by the road width. Choose an order and how many regiments to commit. Losses are exact. <b>Lost</b> is permanent. <b>Rest</b> means sitting out one exchange before returning to the back. <b>Ready</b> stays in the column. <b>Reserve</b> is beyond the fighting width of this road or engagement.</p>
     <p>After an order you can move as many ready regiments as you like, <b>once each</b>. Stay in the same line or go one line forward or back. Fill a gap or swap with another regiment. A swap uses both regiments’ moves. A check mark shows who has moved. Another regiment can fill a gap you leave behind.</p>
     <p>Drag to preview next turn’s orders, or tap a regiment and its destination. Green orders are new. Crossed-out orders would become unavailable. A <b>+</b> on a regiment names an order it can unlock with one move, and tapping that order picks the regiment up. <b>Undo move</b> takes back the last move or swap. <b>Reset</b> clears all changes this turn. Confirm when your formation is ready.</p>
@@ -462,10 +478,24 @@ function losses({s}) {
 const pages = { army:['Army roll',army], losses:['Regiments lost',losses], enemy:['The pursuit',enemyLine], map:['Marching map',fullMap],
   log:['Campaign journal',historyPage], guide:['Field guide',guide], campaign:['In Good Order',campaign] };
 
+function takeRoad(road,keyboard) {
+  if (lane!==road) order=count=asked=undefined;
+  lane=road;
+  settled=true;
+  render();
+  window.scrollTo(0,0);
+  if (keyboard) document.querySelector('[data-act="survey"]').focus();
+}
+
 document.addEventListener('click',e=>{
   if(e.target===ledger) {
     const r=ledger.getBoundingClientRect();
     if (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom) ledger.close();
+    return;
+  }
+  if (game.charting && $('pins').parentElement.contains(e.target) && !e.target.closest('button')) {
+    const road=roadAt(e.clientX,e.clientY);
+    if (road!==undefined) takeRoad(road);
     return;
   }
   const button=e.target.closest('button[data-act]');
@@ -497,7 +527,14 @@ document.addEventListener('click',e=>{
         <button class="secondary" data-act="close">Cancel</button>`);
     }
     case 'replace': return update(enableLines(fresh(+id)));
-    case 'lane': lane=+id; count=asked=undefined; break;
+    case 'lane': return takeRoad(+id,e.detail===0);
+    case 'survey':
+      lane=game.route;
+      settled=false;
+      render();
+      window.scrollTo(0,0);
+      if (e.detail===0) $('orders').querySelector('[aria-current]').focus();
+      return;
     case 'order': order=id; count=asked=undefined; break;
     case 'count': order=game.p.a.op; count=+id; asked=undefined; break;
     case 'issue': return update(issue(record,game.p));

@@ -4,7 +4,7 @@
 
 Start with twelve regiments and bring as many as you can across the river. The upper corners show your surviving regiments and the miles left on the selected road, assuming the shortest route at later forks.
 
-1. Compare the roads. Each has a distance and a limit on how many regiments each side can deploy.
+1. Choose a road on the full map. Tap its card, its sign or the road itself. Each card shows the distance, the attack you’ll face and how many regiments each side can deploy. The choice returns at every fork, before you reorganize. **Change** reopens it until you issue an order.
 2. Respond to the enemy. Each order shows its losses and miles, how many regiments will rest, and the **next attack** if you keep the formation it leaves. Dimmed orders say what they need. Regiments fight from left to right in the first occupied line. Lost regiments are gone permanently. Committed survivors rest for one turn before returning to the back. Empty lines rotate out after combat, but gaps within a line remain. Withdrawing can expose reserves through those gaps.
 3. After each order, the map gives way to the whole army. Move as many ready regiments as you like, **once each**. Stay within the same line or move to either neighboring line. Fill a gap or swap positions with another regiment. A swap uses both regiments’ moves. A check mark shows who has already moved.
 
