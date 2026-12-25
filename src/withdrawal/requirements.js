@@ -1,6 +1,3 @@
-import { contact } from './campaign.js';
-import { finished, home } from '../../sim/withdrawal/model.js';
-
 const foot = arm => arm==='line' || arm==='grenadiers';
 
 // Explain why an order is missing from the hand. Check the requirements in
@@ -41,13 +38,4 @@ export function obstacle(s,f,op) {
       if (!foot(head)) return ['Needs foot, then pioneers','Put infantry or grenadiers first and pioneers second.'];
       return ['Needs pioneers second','Put pioneers second in the rear guard, behind infantry or grenadiers.'];
   }
-}
-
-// The enemy's reply if the formation stays as it is. After crossing a fork,
-// quote both roads because the player has yet to choose one.
-export function aftermath(next) {
-  if (finished(next)) return { end:home(next)?'home':'lost' };
-  const lanes=next.route<0 ? [0,1] : [next.route];
-  const attacks=lanes.map(lane=>contact(next,lane).f.pressure);
-  return { resting:next.recovering.length, low:Math.min(...attacks), high:Math.max(...attacks) };
 }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { finished } from '../sim/withdrawal/model.js';
 import { actions, contact, enableLines, fresh, issue, preview, reconstruct } from '../src/withdrawal/campaign.js';
 import { formationPlan, unlocks } from '../src/withdrawal/formation.js';
-import { aftermath, obstacle } from '../src/withdrawal/requirements.js';
+import { obstacle } from '../src/withdrawal/requirements.js';
 
 const opening=(seed=80)=>reconstruct(enableLines(fresh(seed))).s;
 const lanes=s=>s.route<0?[0,1]:[s.route];
@@ -22,29 +22,6 @@ function* positions(seeds) {
     }
   }
 }
-
-test('identical opening costs lead to very different next turns',()=>{
-  const s=opening();
-  const defend=preview(s,1,'defend',4), delay=preview(s,1,'delay',2);
-  assert.deepEqual([defend.a.loss,defend.gain],[delay.a.loss,delay.gain]);
-  assert.deepEqual(aftermath(defend.next),{resting:3,low:1,high:1});
-  assert.deepEqual(aftermath(delay.next),{resting:1,low:4,high:4});
-});
-
-test('the quoted next attack is the one that arrives, on either road after a fork',()=>{
-  let forks=0, ends=0;
-  for (const s of positions(60)) for (const route of lanes(s)) for (const op of Object.keys(actions)) {
-    if (!contact(s,route).options.some(a=>a.op===op)) continue;
-    const {next}=preview(s,route,op);
-    const after=aftermath(next);
-    if (finished(next)) { ends++; assert.ok(['home','lost'].includes(after.end)); continue; }
-    const attacks=lanes(next).map(lane=>preview(next,lane).f.pressure);
-    if (attacks.length>1) forks++;
-    assert.deepEqual([after.low,after.high],[Math.min(...attacks),Math.max(...attacks)]);
-    assert.equal(after.resting,next.recovering.length);
-  }
-  assert.ok(forks && ends);
-});
 
 test('every missing order has a reason that is actually unmet',()=>{
   const seen=new Set();

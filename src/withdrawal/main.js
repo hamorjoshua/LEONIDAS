@@ -8,7 +8,7 @@ import { names, actions, ground, roads, postures, ordinal, name, miles, shortest
   contact, preview, fresh, enableLines, reconstruct, issue, editFormation, reorganize, undo } from './campaign.js';
 import { firstLine, guardSlots, lineNames, width, position, canMove } from './lines.js';
 import { compareFormations, unlocks } from './formation.js';
-import { obstacle, aftermath } from './requirements.js';
+import { obstacle } from './requirements.js';
 import { bindMovement } from './movement.js';
 import { drawField, overview, roadAt } from './field.js';
 
@@ -144,7 +144,6 @@ function outcome(p) {
   if (finished(p.next)) return home(p.next)?'Safety reached':'Column destroyed';
   return p.next.column.length ? `Next line · ${roll(guardSlots(p.next).filter(id=>id!==null))}` : 'No guard next turn';
 }
-const attackRange = ({low,high}) => low===high ? low : `${low} or ${high}`;
 function nextLine(p) {
   const known=!finished(p.next) && p.next.column.length;
   const gaps=known ? guardSlots(p.next).filter(id=>id===null).length : 0;
@@ -155,9 +154,9 @@ function nextLine(p) {
 }
 
 function consequence(next) {
-  const after=aftermath(next);
-  if (after.end) return `<span class="then ${after.end}">${after.end==='home'?'Reach safety':'Army destroyed'}</span>`;
-  return `<span class="then">${after.resting} rest<span>Next attack <b>${attackRange(after)}</b></span></span>`;
+  if (finished(next)) return home(next) ? '<span class="then home">Reach safety</span>' :
+    '<span class="then lost">Army destroyed</span>';
+  return `<span class="then">${next.recovering.length} rest</span>`;
 }
 
 function orders({s,p}) {
@@ -453,7 +452,7 @@ function guide() {
     <p><b>Obstruct</b> needs infantry or grenadiers first, pioneers second. Block one enemy arrival for each of two turns. Unavailable on plains or while already obstructed.</p>
     <h3>The pursuit</h3>
     <p>The enemy weighs continuing the attack against falling back to regroup and returning in force. Tap the red map label to inspect enemy strength and reserves.</p>
-    <p>On each order, the red corner is the number of regiments lost and the green corner is the miles gained. Dimmed orders are unavailable. Tap one to see what it needs. <b>Next attack</b> on each order is the enemy’s reply if you keep the formation it leaves. Reorganizing can change it. Near a fork it covers both roads.</p>
+    <p>On each order, the red corner is the number of regiments lost and the green corner is the miles gained. Dimmed orders are unavailable. Tap one to see what it needs.</p>
     <p>Each order travels one mile unless withdrawing or gaining a bonus when the enemy reinforces. Any extra miles carry through the next fork.</p>`;
 }
 function campaign() {
