@@ -72,15 +72,19 @@ function field() {
   const contact = (p ?? forecast)?.f;
   const w = canvas.clientWidth, h = canvas.clientHeight;
   if (!w || !h) return;
+  // The road's tab hangs from the top edge. Draw the armies below it.
+  const tab = document.querySelector('#routes .itinerary')?.offsetHeight ?? 0, room = h-tab;
+  // Short screens need the full height to keep figures clear of the signs.
+  const [van,guard,train] = room<200 ? [.17,.48,.79] : h<400 ? [.155,.395,.64] : [.155,.395,.58];
   const c = context(canvas,w,h);
   const info = routeInfo(current);
   const { backdrop, point, trail, way, length, progress } = info;
   const scale = Math.max(w/350, h/146, Math.min(w/145,h/100));
   const left = clamp(point[0]-w*.5/scale, 14, WIDTH-w/scale-14);
-  const top = clamp(point[1]-h*(h<400?.64:.58)/scale, 5, HEIGHT-h/scale-6);
+  const top = clamp(point[1]-(tab+room*train)/scale, 5, HEIGHT-h/scale-6);
   const xy = ([x,y])=>[(x-left)*scale,(y-top)*scale];
   const [cx,cy] = xy(point);
-  const step = clamp(Math.min(h*.108,w*.108), 20, 66);
+  const step = clamp(Math.min(room*.108,w*.108), 20, 66);
   const compact = h < 400;
   const textY = compact ? 13 : 18;
   const mid = (y,n) => {
@@ -89,7 +93,7 @@ function field() {
   };
   const enemies = contact?.front ?? [];
   const blue = line.slice(0,contact?.capacity ?? 0);
-  const ey = h*.155, gy = h*.395;
+  const ey = tab+room*van, gy = tab+room*guard;
   const span = n => Math.min(step*1.45*n,w*.68);
   const anchor = (y,n) => mid(y,Math.max(84,span(n)/2+8));
   const formations = phase==='end' ? [] : [
@@ -167,7 +171,7 @@ function field() {
     html += sign('army',blue.length ? 'Rear guard · '+blue.length : 'Recovering',gx,gy+textY,'navy');
   }
   if(phase !== 'end' || home(s)){
-    const size = Math.min(step*1.18,h*(compact?.24:.18)-textY*1.65);
+    const size = Math.min(step*1.18,room*(compact?.24:.18)-textY*1.65);
     const escort = line.slice(blue.length,blue.length+4);
     for(const [i,id] of escort.entries()) {
       const side = i%2 ? 1 : -1;

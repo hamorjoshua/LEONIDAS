@@ -19,7 +19,7 @@ main.army-view{display:flex;width:min(96%,1090px)}
 .receipt strong{display:block;font-size:19px;color:var(--navy);margin-bottom:2px}
 .receipt .cast{height:36px;width:36px}
 .receipt .ic:last-child{margin-left:auto}
-.reform .itinerary{grid-area:fork;border-bottom:1px solid #e5ad4f;min-height:36px}
+.reform .itinerary{grid-area:fork;border-top:1px solid #e5ad4f;min-height:36px}
 .reform .itinerary:before{inset:-4px 0}
 .outlook{grid-area:outlook;min-width:0}
 .outlook small{margin:4px 0}

@@ -62,7 +62,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(445px,45%);g
 .pin:before{content:"";position:absolute;inset:-4px}
 /* A tab on the edge of the map, so the road costs no height of its own. */
 #theatre{position:relative}
-#routes{position:absolute;bottom:0;left:0;right:0;z-index:1;display:flex;justify-content:center;pointer-events:none}
+#routes{position:absolute;top:0;left:0;right:0;z-index:1;display:flex;justify-content:center;pointer-events:none}
 .fork button,.choices button,.commit button,.secondary{box-shadow:inset 0 0 0 1px #fff4cd,0 2px 3px #54311c4d;background:linear-gradient(#fff5dc,#f2d6a9);border:1px solid #ae722d;color:var(--navy);border-radius:3px}
 .fork button,.choices button{flex:1 1 0;font:650 13px/1.3 DM,sans-serif;gap:12px;padding:9px 0}
 /* Choosing a road: the whole map, then the decision. */
@@ -86,8 +86,8 @@ main.chart-view{grid-template-columns:minmax(0,520px) minmax(300px,400px);justif
 .pin[data-act=lane]:before{inset:-10px}
 button[aria-pressed=true]:is(.choices *,.commit *){background:var(--bar);color:#fff1cf;border-color:#65310b;box-shadow:inset 0 0 0 2px #eab45e,0 2px 4px #54220c60}
 [aria-pressed=true] .direction,[aria-pressed=true] strong{color:#ffe2a4}
-.itinerary{pointer-events:auto;position:relative;gap:9px;color:#fff1cf;background:var(--bar);border:1px solid #e5ad4f;border-bottom:0;padding:0 14px;min-height:38px;font-weight:600;white-space:nowrap}
-.itinerary:before{content:"";position:absolute;inset:-8px 0 0}
+.itinerary{pointer-events:auto;position:relative;gap:9px;color:#fff1cf;background:var(--bar);border:1px solid #e5ad4f;border-top:0;padding:0 14px;min-height:38px;font-weight:600;white-space:nowrap}
+.itinerary:before{content:"";position:absolute;inset:0 0 -10px}
 .itinerary strong{font-size:16px}
 .itinerary span{padding-left:9px;border-left:1px solid #ebbb6080;font-size:13px;color:var(--gold)}
 .itinerary .ic{color:var(--gold)}
